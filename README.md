@@ -10,17 +10,14 @@
 
 ![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
+[![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
 [下载安装](#下载安装) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/leowang-evo/BBLLTV/issues)
 
 </div>
 
 > [!IMPORTANT]
-> 本项目仅为学习使用。
->
-> **不可以在中国大陆地区内的智能电视上使用，如有相关使用需求请使用 [云视听小电视](https://app.bilibili.com/)**
->
-> ~~**禁止**~~**在中国境内传播、宣传、分发**
+> 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLLTV 基于 [BBLL](https://github.com/xiaye13579/BBLL) 进行功能重建与电视适配，延续其大屏使用方式，并持续改进焦点导航、播放菜单、列表刷新和设置界面。
 
@@ -29,8 +26,6 @@ BBLLTV 基于 [BBLL](https://github.com/xiaye13579/BBLL) 进行功能重建与�
 ## 下载安装
 
 从 [GitHub Releases](https://github.com/leowang-evo/BBLLTV/releases) 下载 APK、源码归档和校验文件，也可以按下文自行构建。
-
-请在符合上述使用范围的环境中安装与研究。
 
 1. 将 APK 下载并传输到电视或安卓电视盒子。
 2. 在设备上允许对应安装来源，打开 APK 完成安装。
@@ -163,7 +158,9 @@ python3 tools/run_gradle.py :app:assembleBenchmark
 
 ## 项目来源与许可
 
-本项目包含基于 BBLL 恢复或重新实现的业务代码。项目级许可证及相关授权尚未确认，当前没有为整个仓库声明统一的 MIT、GPL 等许可证；请勿将仓库公开可见理解为已获得所有代码的再分发授权。
+BBLLTV 有权按本条款授权的内容采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，许可证标识符为 `LicenseRef-MITNC-1.0`。
+
+本项目包含基于 BBLL 恢复或重新实现的业务代码。涉及 BBLL 权利的部分仍受其适用授权约束。
 
 第三方依赖及上游源码遵循各自许可证。ASimpleCache 的来源和许可记录见 [provenance.json](vendor/asimplecache/provenance.json) 与 [LICENSE](vendor/asimplecache/LICENSE)。图标原图及生成记录见[品牌资源说明](docs/BRANDING-144.md)。
 
