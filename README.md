@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/src/main/res/mipmap-nodpi/ic_launcher_tv.png" width="320" alt="BBLL+" />
+<img src="app/src/main/res/mipmap-nodpi/ic_launcher.png" width="160" alt="BBLL+" />
 
 # BBLL+
 
@@ -106,7 +106,7 @@ BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源�
 
 **为什么会员内容或高画质无法播放？**
 
-BBLLTV 使用当前账号可获得的播放权限，不额外解锁会员、付费或地区受限内容。高分辨率、HDR、杜比和特定音轨还需要设备支持对应的解码及输出能力。
+BBLL+ 使用当前账号可获得的播放权限，不额外解锁会员、付费或地区受限内容。高分辨率、HDR、杜比和特定音轨还需要设备支持对应的解码及输出能力。
 
 **出现“受到神秘力量干扰，请稍后再试”或请求受限怎么办？**
 
@@ -165,10 +165,10 @@ python3 tools/run_gradle.py :app:assembleBenchmark
 
 ## 项目来源与许可
 
-BBLLTV 有权按本条款授权的内容采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，许可证标识符为 `LicenseRef-MITNC-1.0`。
+BBLL+（及上游 BBLLTV）有权按本条款授权的内容采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，许可证标识符为 `LicenseRef-MITNC-1.0`。
 
 本项目包含基于 BBLL 恢复或重新实现的业务代码。涉及 BBLL 权利的部分仍受其适用授权约束。
 
 第三方依赖及上游源码遵循各自许可证。ASimpleCache 的来源和许可记录见 [provenance.json](vendor/asimplecache/provenance.json) 与 [LICENSE](vendor/asimplecache/LICENSE)。图标原图及生成记录见[品牌资源说明](docs/BRANDING-144.md)。
 
-BBLLTV 与哔哩哔哩及 BBLL 原作者没有官方隶属关系。视频、账号及互动数据来自哔哩哔哩，使用时请遵守平台规则与内容授权。
+BBLL+ 与哔哩哔哩、BBLL 及 BBLLTV 原作者没有官方隶属关系。视频、账号及互动数据来自哔哩哔哩，使用时请遵守平台规则与内容授权。
