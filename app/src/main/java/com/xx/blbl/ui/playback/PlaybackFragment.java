@@ -96,6 +96,7 @@ public final class PlaybackFragment extends Fragment
     private boolean verificationRequired;
     private AlertDialog verificationDialog;
     private int recoveryAttempts;
+    private int liveStreamIndex;
     private long lastProgressSaveAt;
     private long lastResumedCid;
     private boolean restartedFromBeginning;
@@ -385,7 +386,27 @@ public final class PlaybackFragment extends Fragment
     }
 
     private boolean tryRecoverPlayback(PlaybackException error) {
-        if (!q() || this.coordinator.f12278V == 2 || recoveryAttempts >= MAX_RECOVERY_ATTEMPTS) {
+        if (!q() || recoveryAttempts >= MAX_RECOVERY_ATTEMPTS) {
+            return false;
+        }
+        if (this.coordinator.f12278V == 2) {
+            List<LiveDUrlModel> streams = this.coordinator.liveStreams;
+            int nextIndex = liveStreamIndex + 1;
+            if (streams != null && nextIndex < streams.size()) {
+                liveStreamIndex = nextIndex;
+                recoveryAttempts++;
+                String nextUrl = streams.get(nextIndex).getUrl();
+                if (!TextUtils.isEmpty(nextUrl)) {
+                    android.util.Log.w(
+                            "BBLLPlayback",
+                            "Recovering live playback via backup stream "
+                                    + nextIndex
+                                    + "/"
+                                    + streams.size());
+                    start(source(nextUrl), 0);
+                    return true;
+                }
+            }
             return false;
         }
         int code = error == null ? 0 : error.errorCode;
@@ -679,6 +700,8 @@ public final class PlaybackFragment extends Fragment
         this.coordinator.f12292f0 = false;
         f9702u0.setVisibility(View.GONE);
         List<LiveDUrlModel> streams = this.coordinator.liveStreams;
+        liveStreamIndex = 0;
+        recoveryAttempts = 0;
         if (streams != null && !streams.isEmpty()) start(source(streams.get(0).getUrl()), 0);
         view.initDmPlayer();
         if (this.player != null && this.player.isPlaying()) view.startDm();

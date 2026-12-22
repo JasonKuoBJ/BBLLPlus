@@ -44,7 +44,18 @@ public abstract class PagedListFragment<MODEL> extends BaseScreenFragment {
 
     @Override
     public void screenHiddenChanged(boolean hidden) {
-        if (!hidden && this.listAdapter != null) this.listAdapter.restoreFocus();
+        if (!hidden && this.listAdapter != null) {
+            if (this.recyclerView != null) {
+                this.recyclerView.post(
+                        () -> {
+                            if (!isHidden() && this.listAdapter != null) {
+                                this.listAdapter.restoreFocus();
+                            }
+                        });
+            } else {
+                this.listAdapter.restoreFocus();
+            }
+        }
     }
 
     @Override

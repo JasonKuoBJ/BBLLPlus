@@ -190,6 +190,11 @@ public interface ApiService {
             @Query("platform") String str2,
             @Query("quality") int i4);
 
+    @GET("https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo")
+    Call<com.google.gson.JsonObject> getLivePlayInfoV2(
+            @QueryMap Map<String, String> map,
+            @Header("Referer") String referer);
+
     @GET
     Call<String> getMainPage(@Url String str);
 

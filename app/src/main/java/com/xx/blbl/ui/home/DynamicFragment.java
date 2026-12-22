@@ -53,6 +53,7 @@ public final class DynamicFragment extends TabScreenFragment {
     public int f9632a1;
     private int generation;
     private int videoRequest;
+    private int savedVideoFocusPosition = RecyclerView.NO_POSITION;
 
     private <T> NetResultCallback<T> callback(
             ScreenResult.Action<T> success, ScreenResult.Action<Throwable> failure) {
@@ -181,7 +182,33 @@ public final class DynamicFragment extends TabScreenFragment {
 
     @Override
     public void screenHiddenChanged(boolean hidden) {
-        if (!hidden && J0 != null && J0.lastFocusedItem != null) J0.lastFocusedItem.requestFocus();
+        if (hidden) {
+            if (f9617H0 != null && J0 != null && J0.lastFocusedItem != null) {
+                RecyclerView.ViewHolder holder =
+                        f9617H0.findContainingViewHolder(J0.lastFocusedItem);
+                if (holder != null && holder.getBindingAdapterPosition() != RecyclerView.NO_POSITION) {
+                    savedVideoFocusPosition = holder.getBindingAdapterPosition();
+                }
+            }
+            return;
+        }
+        if (f9617H0 != null) {
+            f9617H0.post(
+                    () -> {
+                        if (isHidden() || f9617H0 == null || J0 == null) return;
+                        if (J0.lastFocusedItem != null
+                                && J0.lastFocusedItem.isAttachedToWindow()
+                                && J0.lastFocusedItem.isShown()
+                                && J0.lastFocusedItem.requestFocus()) {
+                            return;
+                        }
+                        if (savedVideoFocusPosition >= 0
+                                && savedVideoFocusPosition < J0.getItemCount()) {
+                            com.xx.blbl.platform.RecyclerFocus.request(
+                                    f9617H0, savedVideoFocusPosition);
+                        }
+                    });
+        }
     }
 
     @Override

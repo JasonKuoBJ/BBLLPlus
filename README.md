@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.147 更新内容](#v02147-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.148 更新内容](#v02148-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,13 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.148 更新内容
+
+- **应用内直接下载更新**：检查更新不再跳转外部浏览器，支持直接在应用内带实时进度下载最新 APK 并唤起电视系统安装器；若电视系统限制应用内安装，仅在应用内给出提示。
+- **修复部分直播间提示“请升级新版本app后观看”**：直播流升级至新版 `xlive/web-room/v2/index/getRoomPlayInfo` 接口（支持 `http_hls` fMP4/TS 与 `http_stream` FLV、AVC/HEVC，异常自动回退旧接口），并新增直播多线路失败自动切换。
+- **修复视频退出后光标落回主列表的问题**：退出播放页返回动态页或各列表页时，焦点稳定恢复到刚才退出的视频卡片上，不再飘回主菜单栏或列表顶部。
+- **UI 与图标细节打磨**：为“检查更新”按钮新增未选中时的可见圆角边框与粉色聚焦高亮；优化粉白图标右上角 `+` 徽章为粉色实心圆 + 白色隔断描边，对比更清晰。
 
 ## v0.2.147 更新内容
 

@@ -431,9 +431,12 @@ public final class MainActivity extends FragmentActivity implements ScreenEvents
             if (fragments().getBackStackEntryCount() == 0) showTabBar(true);
             List<Fragment> remaining = fragments().getFragments();
             for (int index = remaining.size() - 1; index >= 0; index--) {
-                View view = remaining.get(index).getView();
-                if (remaining.get(index).isVisible() && view != null) {
-                    view.requestFocus();
+                Fragment target = remaining.get(index);
+                View view = target.getView();
+                if (target.isVisible() && view != null) {
+                    if (!view.hasFocus()) {
+                        view.requestFocus();
+                    }
                     break;
                 }
             }

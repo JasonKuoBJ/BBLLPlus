@@ -736,6 +736,193 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
         return 0;
     }
 
+    private volatile boolean updateDownloadCanceled;
+
+    private static java.net.HttpURLConnection openWithRedirects(String rawUrl, String userAgent)
+            throws java.io.IOException {
+        String current = rawUrl;
+        for (int hops = 0; hops < 6; hops++) {
+            java.net.URL url = new java.net.URL(current);
+            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(20000);
+            conn.setRequestProperty("User-Agent", userAgent);
+            int code = conn.getResponseCode();
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                String location = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (location == null || location.isEmpty()) {
+                    throw new java.io.IOException("Redirect without Location header");
+                }
+                current = new java.net.URL(url, location).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new java.io.IOException("Too many redirects");
+    }
+
+    private void downloadAndInstallUpdate(String apkUrl, String tagName) {
+        final View requesting = this.screenView;
+        final android.content.Context appContext = requireContext().getApplicationContext();
+        updateDownloadCanceled = false;
+
+        android.widget.TextView progressText = new android.widget.TextView(requireContext());
+        int pad = getResources().getDimensionPixelSize(R.dimen.px30);
+        progressText.setPadding(pad, pad, pad, pad);
+        progressText.setTextSize(18f);
+        progressText.setTextColor(android.graphics.Color.WHITE);
+        progressText.setText("正在下载 " + tagName + "…\n按返回键可取消下载");
+
+        android.app.AlertDialog progressDialog =
+                new android.app.AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.check_version)
+                        .setView(progressText)
+                        .setCancelable(true)
+                        .setOnCancelListener(d -> updateDownloadCanceled = true)
+                        .create();
+        progressDialog.show();
+
+        runIo(
+                () -> {
+                    java.io.File outFile = null;
+                    String errorMsg = null;
+                    java.net.HttpURLConnection conn = null;
+                    try {
+                        java.io.File dir = new java.io.File(appContext.getCacheDir(), "updates");
+                        if (!dir.exists()) dir.mkdirs();
+                        outFile = new java.io.File(dir, "bbllplus-update.apk");
+                        if (outFile.exists()) outFile.delete();
+
+                        conn = openWithRedirects(apkUrl, "BBLLPlus");
+                        int code = conn.getResponseCode();
+                        if (code != 200) {
+                            throw new java.io.IOException("HTTP " + code);
+                        }
+                        long total = -1L;
+                        String cl = conn.getHeaderField("Content-Length");
+                        if (cl != null && !cl.isEmpty()) {
+                            try {
+                                total = Long.parseLong(cl.trim());
+                            } catch (NumberFormatException ignored) {
+                            }
+                        }
+                        long downloaded = 0L;
+                        long lastUiUpdate = 0L;
+                        byte[] buffer = new byte[16384];
+                        try (java.io.InputStream in = conn.getInputStream();
+                                java.io.FileOutputStream out =
+                                        new java.io.FileOutputStream(outFile)) {
+                            int read;
+                            while ((read = in.read(buffer)) != -1) {
+                                if (updateDownloadCanceled) {
+                                    outFile.delete();
+                                    return;
+                                }
+                                out.write(buffer, 0, read);
+                                downloaded += read;
+                                long now = android.os.SystemClock.uptimeMillis();
+                                if (now - lastUiUpdate >= 200L) {
+                                    lastUiUpdate = now;
+                                    final long dl = downloaded;
+                                    final long tot = total;
+                                    runOnMain(
+                                            () -> {
+                                                if (!progressDialog.isShowing()) return;
+                                                if (tot > 0L) {
+                                                    int pct = (int) Math.min(100L, (dl * 100L) / tot);
+                                                    progressText.setText(
+                                                            String.format(
+                                                                    java.util.Locale.CHINA,
+                                                                    "正在下载 %s… %d%%\n(%.1f MB / %.1f MB)\n按返回键可取消",
+                                                                    tagName,
+                                                                    pct,
+                                                                    dl / 1048576.0,
+                                                                    tot / 1048576.0));
+                                                } else {
+                                                    progressText.setText(
+                                                            String.format(
+                                                                    java.util.Locale.CHINA,
+                                                                    "正在下载 %s… %.1f MB\n按返回键可取消",
+                                                                    tagName,
+                                                                    dl / 1048576.0));
+                                                }
+                                            });
+                                }
+                            }
+                            out.flush();
+                        }
+                    } catch (Exception e) {
+                        errorMsg = e.getMessage();
+                        if (outFile != null && outFile.exists()) outFile.delete();
+                        outFile = null;
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+
+                    final java.io.File readyApk = outFile;
+                    final String finalError = errorMsg;
+                    runOnMain(
+                            () -> {
+                                if (progressDialog.isShowing()) progressDialog.dismiss();
+                                if (updateDownloadCanceled
+                                        || requesting == null
+                                        || requesting != this.screenView
+                                        || !isAdded()) return;
+                                if (readyApk == null || !readyApk.isFile()) {
+                                    new TvSettingsDialog.Builder(requireContext())
+                                            .setTitle(R.string.check_version)
+                                            .setMessage(
+                                                    "应用内下载失败："
+                                                            + (finalError == null ? "网络异常" : finalError)
+                                                            + "\n\n请稍后重试，或通过电脑下载安装包传输至电视安装。")
+                                            .setPositiveButton(android.R.string.ok, null)
+                                            .show();
+                                    return;
+                                }
+                                installDownloadedApk(readyApk);
+                            });
+                });
+    }
+
+    private void installDownloadedApk(java.io.File apkFile) {
+        android.content.Context ctx = requireContext();
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
+                && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            android.widget.Toast.makeText(
+                            ctx, "请先允许 BBLL+ 安装未知应用后再次点击更新", android.widget.Toast.LENGTH_LONG)
+                    .show();
+            try {
+                android.content.Intent perm =
+                        new android.content.Intent(
+                                android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                android.net.Uri.parse("package:" + ctx.getPackageName()));
+                startActivity(perm);
+                return;
+            } catch (Exception ignored) {
+                // Some TV systems omit the unknown-sources activity; try system installer directly.
+            }
+        }
+        try {
+            android.net.Uri uri =
+                    androidx.core.content.FileProvider.getUriForFile(
+                            ctx, ctx.getPackageName() + ".fileprovider", apkFile);
+            android.content.Intent install = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+            install.setDataAndType(uri, "application/vnd.android.package-archive");
+            install.addFlags(
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(install);
+        } catch (Exception e) {
+            new TvSettingsDialog.Builder(ctx)
+                    .setTitle(R.string.check_version)
+                    .setMessage("安装包已下载完成，但当前电视系统限制应用内安装，请通过 U 盘或电脑传输安装。")
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        }
+    }
+
     public void checkVersion() {
         final View requesting = this.screenView;
         final String currentFull = SettingsSnapshot.version();
@@ -744,6 +931,7 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
         runIo(
                 () -> {
                     String latestTag = null;
+                    String apkDownloadUrl = null;
                     String releaseUrl = "https://github.com/JasonKuoBJ/BBLLPlus/releases";
                     String releaseNotes = "";
                     String errorMsg = null;
@@ -776,6 +964,21 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
                             if (releaseNotes.length() > 300) {
                                 releaseNotes = releaseNotes.substring(0, 300) + "…";
                             }
+                            org.json.JSONArray assets = json.optJSONArray("assets");
+                            if (assets != null) {
+                                for (int i = 0; i < assets.length(); i++) {
+                                    org.json.JSONObject asset = assets.optJSONObject(i);
+                                    if (asset == null) continue;
+                                    String name = asset.optString("name", "");
+                                    String dlUrl = asset.optString("browser_download_url", "");
+                                    if (name.endsWith(".apk")
+                                            && !name.contains("unsigned")
+                                            && !dlUrl.isEmpty()) {
+                                        apkDownloadUrl = dlUrl;
+                                        break;
+                                    }
+                                }
+                            }
                         } else {
                             errorMsg = "HTTP " + status;
                         }
@@ -785,6 +988,7 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
                         if (conn != null) conn.disconnect();
                     }
                     final String finalTag = latestTag;
+                    final String finalApkUrl = apkDownloadUrl;
                     final String finalUrl = releaseUrl;
                     final String finalNotes = releaseNotes;
                     final String finalError = errorMsg;
@@ -802,37 +1006,32 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
                                     dialog.setMessage(
                                             "当前版本：v"
                                                     + currentFull
-                                                    + "\n\n检查更新失败，请检查网络连接或访问：\n"
-                                                    + finalUrl);
+                                                    + "\n\n检查更新失败，请检查网络连接或稍后重试。");
                                     dialog.setPositiveButton(android.R.string.ok, null);
                                 } else if (compareVersionNames(finalTag, currentName) > 0) {
                                     String msg =
                                             "发现新版本："
                                                     + finalTag
                                                     + "\n当前版本：v"
-                                                    + currentFull
-                                                    + "\n下载地址："
-                                                    + finalUrl;
+                                                    + currentFull;
+                                    if (finalApkUrl != null) {
+                                        msg += "\n按确认键将在应用内下载并安装更新";
+                                    } else {
+                                        msg += "\n发布页：" + finalUrl;
+                                    }
                                     if (!finalNotes.isEmpty()) {
                                         msg += "\n\n" + finalNotes;
                                     }
                                     dialog.setMessage(msg);
-                                    dialog.setPositiveButton(
-                                            android.R.string.ok,
-                                            (d, w) -> {
-                                                try {
-                                                    startActivity(
-                                                            new android.content.Intent(
-                                                                    android.content.Intent.ACTION_VIEW,
-                                                                    android.net.Uri.parse(finalUrl)));
-                                                } catch (Exception ignored) {
-                                                    android.widget.Toast.makeText(
-                                                                    requireContext(),
-                                                                    "请使用浏览器访问：" + finalUrl,
-                                                                    android.widget.Toast.LENGTH_LONG)
-                                                            .show();
-                                                }
-                                            });
+                                    if (finalApkUrl != null) {
+                                        dialog.setPositiveButton(
+                                                android.R.string.ok,
+                                                (d, w) ->
+                                                        downloadAndInstallUpdate(
+                                                                finalApkUrl, finalTag));
+                                    } else {
+                                        dialog.setPositiveButton(android.R.string.ok, null);
+                                    }
                                 } else {
                                     dialog.setMessage(
                                             "当前版本：v"

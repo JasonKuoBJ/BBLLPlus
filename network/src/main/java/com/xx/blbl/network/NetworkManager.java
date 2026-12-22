@@ -687,13 +687,188 @@ public final class NetworkManager {
                 .enqueue(new ResponseCallback<>(callback));
     }
 
+    private static int mapLiveQualityToQn(int quality) {
+        if (quality >= 80) return quality;
+        if (quality == 2) return 80;
+        if (quality == 3) return 150;
+        return 10000;
+    }
+
+    private static int liveCandidatePriority(String protocol, String format, String codec) {
+        if ("http_hls".equals(protocol) && "fmp4".equals(format) && "avc".equals(codec)) return 0;
+        if ("http_hls".equals(protocol) && "fmp4".equals(format) && "hevc".equals(codec)) return 1;
+        if ("http_hls".equals(protocol) && "ts".equals(format) && "avc".equals(codec)) return 2;
+        if ("http_stream".equals(protocol) && "flv".equals(format) && "avc".equals(codec)) return 3;
+        if ("http_hls".equals(protocol) && "ts".equals(format) && "hevc".equals(codec)) return 4;
+        if ("http_stream".equals(protocol) && "flv".equals(format) && "hevc".equals(codec)) return 5;
+        return 6;
+    }
+
+    private static BaseResponse<LivePlayUrlDataModel> decodeLivePlayInfoV2(
+            com.google.gson.JsonObject body) {
+        if (body == null) return null;
+        int code = body.has("code") && !body.get("code").isJsonNull() ? body.get("code").getAsInt() : -1;
+        String message =
+                body.has("message") && !body.get("message").isJsonNull()
+                        ? body.get("message").getAsString()
+                        : "";
+        BaseResponse<LivePlayUrlDataModel> response = new BaseResponse<>();
+        response.setCode(code);
+        response.setMessage(message);
+        if (code != 0 || !body.has("data") || !body.get("data").isJsonObject()) {
+            return response;
+        }
+        com.google.gson.JsonObject data = body.getAsJsonObject("data");
+        if (!data.has("playurl_info") || !data.get("playurl_info").isJsonObject()) return response;
+        com.google.gson.JsonObject playurlInfo = data.getAsJsonObject("playurl_info");
+        if (!playurlInfo.has("playurl") || !playurlInfo.get("playurl").isJsonObject()) return response;
+        com.google.gson.JsonObject playurl = playurlInfo.getAsJsonObject("playurl");
+        if (!playurl.has("stream") || !playurl.get("stream").isJsonArray()) return response;
+
+        List<com.xx.blbl.model.live.LiveDUrlModel>[] buckets = new List[7];
+        for (int i = 0; i < buckets.length; i++) buckets[i] = new ArrayList<>();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        int currentQn = 0;
+
+        for (com.google.gson.JsonElement streamEl : playurl.getAsJsonArray("stream")) {
+            if (!streamEl.isJsonObject()) continue;
+            com.google.gson.JsonObject streamObj = streamEl.getAsJsonObject();
+            String protocol =
+                    streamObj.has("protocol_name") && !streamObj.get("protocol_name").isJsonNull()
+                            ? streamObj.get("protocol_name").getAsString()
+                            : "";
+            if (!streamObj.has("format") || !streamObj.get("format").isJsonArray()) continue;
+            for (com.google.gson.JsonElement fmtEl : streamObj.getAsJsonArray("format")) {
+                if (!fmtEl.isJsonObject()) continue;
+                com.google.gson.JsonObject fmtObj = fmtEl.getAsJsonObject();
+                String format =
+                        fmtObj.has("format_name") && !fmtObj.get("format_name").isJsonNull()
+                                ? fmtObj.get("format_name").getAsString()
+                                : "";
+                if (!fmtObj.has("codec") || !fmtObj.get("codec").isJsonArray()) continue;
+                for (com.google.gson.JsonElement codecEl : fmtObj.getAsJsonArray("codec")) {
+                    if (!codecEl.isJsonObject()) continue;
+                    com.google.gson.JsonObject codecObj = codecEl.getAsJsonObject();
+                    String codec =
+                            codecObj.has("codec_name") && !codecObj.get("codec_name").isJsonNull()
+                                    ? codecObj.get("codec_name").getAsString()
+                                    : "";
+                    String baseUrl =
+                            codecObj.has("base_url") && !codecObj.get("base_url").isJsonNull()
+                                    ? codecObj.get("base_url").getAsString()
+                                    : "";
+                    if (currentQn == 0
+                            && codecObj.has("current_qn")
+                            && !codecObj.get("current_qn").isJsonNull()) {
+                        currentQn = codecObj.get("current_qn").getAsInt();
+                    }
+                    if (baseUrl.isEmpty()
+                            || !codecObj.has("url_info")
+                            || !codecObj.get("url_info").isJsonArray()) continue;
+                    int priority = liveCandidatePriority(protocol, format, codec);
+                    List<String> normalUrls = new ArrayList<>();
+                    List<String> peerUrls = new ArrayList<>();
+                    for (com.google.gson.JsonElement urlEl : codecObj.getAsJsonArray("url_info")) {
+                        if (!urlEl.isJsonObject()) continue;
+                        com.google.gson.JsonObject urlObj = urlEl.getAsJsonObject();
+                        String host =
+                                urlObj.has("host") && !urlObj.get("host").isJsonNull()
+                                        ? urlObj.get("host").getAsString()
+                                        : "";
+                        String extra =
+                                urlObj.has("extra") && !urlObj.get("extra").isJsonNull()
+                                        ? urlObj.get("extra").getAsString()
+                                        : "";
+                        if (host.isEmpty()) continue;
+                        String fullUrl = host + baseUrl + extra;
+                        if (!seen.add(fullUrl)) continue;
+                        if (fullUrl.contains("mcdn.bilivideo.") || fullUrl.contains("szbdyd.com")) {
+                            peerUrls.add(fullUrl);
+                        } else {
+                            normalUrls.add(fullUrl);
+                        }
+                    }
+                    normalUrls.addAll(peerUrls);
+                    for (String u : normalUrls) {
+                        com.xx.blbl.model.live.LiveDUrlModel item =
+                                new com.xx.blbl.model.live.LiveDUrlModel();
+                        item.setUrl(u);
+                        buckets[priority].add(item);
+                    }
+                }
+            }
+        }
+
+        List<com.xx.blbl.model.live.LiveDUrlModel> ordered = new ArrayList<>();
+        int order = 1;
+        for (List<com.xx.blbl.model.live.LiveDUrlModel> bucket : buckets) {
+            for (com.xx.blbl.model.live.LiveDUrlModel item : bucket) {
+                item.setOrder(order++);
+                ordered.add(item);
+            }
+        }
+        if (!ordered.isEmpty()) {
+            LivePlayUrlDataModel model = new LivePlayUrlDataModel();
+            model.setCurrent_qn(currentQn);
+            model.setDurl(ordered);
+            response.setData(model);
+        }
+        return response;
+    }
+
     public final void getLiveUrl(
             long j7, int i4, final NetResultCallback<BaseResponse<LivePlayUrlDataModel>> callback) {
         Intrinsics.checkNotNullParameter(callback, "callback");
+        HashMap<String, String> params = new HashMap<>();
+        params.put("room_id", String.valueOf(j7));
+        params.put("protocol", "0,1");
+        params.put("format", "0,1,2");
+        params.put("codec", "0,1");
+        params.put("qn", String.valueOf(mapLiveQualityToQn(i4)));
+        params.put("platform", "web");
+        params.put("ptype", "8");
+        params.put("dolby", "5");
+        params.put("panorama", "1");
         this.netService
-                .getLivePlayInfo(
-                        "https://api.live.bilibili.com/room/v1/Room/playUrl", j7, "web", i4)
-                .enqueue(new ResponseCallback<>(callback));
+                .getLivePlayInfoV2(params, "https://live.bilibili.com/" + j7)
+                .enqueue(
+                        new ResponseCallback<>(
+                                new NetResultCallback<com.google.gson.JsonObject>() {
+                                    @Override
+                                    public void onFailure(Throwable error) {
+                                        netService
+                                                .getLivePlayInfo(
+                                                        "https://api.live.bilibili.com/room/v1/Room/playUrl",
+                                                        j7,
+                                                        "web",
+                                                        i4)
+                                                .enqueue(new ResponseCallback<>(callback));
+                                    }
+
+                                    @Override
+                                    public void onResponse(com.google.gson.JsonObject body) {
+                                        BaseResponse<LivePlayUrlDataModel> decoded = null;
+                                        try {
+                                            decoded = decodeLivePlayInfoV2(body);
+                                        } catch (RuntimeException ignored) {
+                                        }
+                                        if (decoded != null
+                                                && decoded.getCode() == 0
+                                                && decoded.getData() != null
+                                                && decoded.getData().getDurl() != null
+                                                && !decoded.getData().getDurl().isEmpty()) {
+                                            callback.onResponse(decoded);
+                                        } else {
+                                            netService
+                                                    .getLivePlayInfo(
+                                                            "https://api.live.bilibili.com/room/v1/Room/playUrl",
+                                                            j7,
+                                                            "web",
+                                                            i4)
+                                                    .enqueue(new ResponseCallback<>(callback));
+                                        }
+                                    }
+                                }));
     }
 
     public final void getMainPage() {
