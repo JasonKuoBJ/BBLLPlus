@@ -62,7 +62,7 @@ public class MyPlayerView extends FrameLayout {
     private long consumeBackKeyUpAt;
     private CharSequence customErrorMessage;
     private int showBuffering = SHOW_BUFFERING_WHEN_PLAYING;
-    private int controllerShowTimeoutMs = MyPlayerControlView.DEFAULT_SHOW_TIMEOUT_MS;
+    private int controllerShowTimeoutMs = 3000;
     private View customVideoSurface;
     private ControllerVisibilityListener visibilityListener;
     private MyPlayerControlView.VisibilityListener legacyVisibilityListener;
@@ -124,6 +124,7 @@ public class MyPlayerView extends FrameLayout {
         danmakuView.setId(R.id.dmk_view);
         addView(danmakuView, matchParent());
         controller = new MyPlayerControlView(context, attributes);
+        controller.setAnimationEnabled(false);
         controller.setId(R.id.exo_controller);
         addView(controller, matchParent());
         controller.hideImmediately();

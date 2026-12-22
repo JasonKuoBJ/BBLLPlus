@@ -37,6 +37,13 @@ final class PlayerFocusNavigator {
         return result;
     }
 
+    private void hideController() {
+        controls.hide();
+        if (controls.getParent() instanceof View) {
+            ((View) controls.getParent()).requestFocus();
+        }
+    }
+
     void enter() {
         if (available(lastAction)) {
             lastAction.requestFocus();
@@ -67,7 +74,11 @@ final class PlayerFocusNavigator {
         }
         if (event.getAction() != KeyEvent.ACTION_DOWN) return true;
         if (focused == timeBar) {
-            if (key == KeyEvent.KEYCODE_DPAD_DOWN) enter();
+            if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
+                enter();
+            } else if (key == KeyEvent.KEYCODE_DPAD_UP) {
+                hideController();
+            }
             return true;
         }
         if (index < 0) {
@@ -77,6 +88,7 @@ final class PlayerFocusNavigator {
         lastAction = focused;
         if (key == KeyEvent.KEYCODE_DPAD_UP) {
             if (available(timeBar)) timeBar.requestFocus();
+            else hideController();
         } else if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
             int next = index + (key == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
             if (next >= 0 && next < buttons.size()) {

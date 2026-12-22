@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.148 更新内容](#v02148-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.149 更新内容](#v02149-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,11 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.149 更新内容
+
+- **播放底栏交互优化**：播放中（含按 OK 恢复播放或按下键呼出底栏）自动隐藏时间缩短至 **3 秒**，暂停状态下保持常驻；彻底消除底栏隐藏过程中的“半隐藏进度条”停顿现象。
+- **按上键快捷隐藏**：底栏显示时支持两段式按上键隐藏（按钮行按上键 → 进度条 → 再按上键直接隐藏底栏；直播间无进度条时按上键直接隐藏）；“更多视频”推荐栏展开时按上键可直接收起。
 
 ## v0.2.148 更新内容
 

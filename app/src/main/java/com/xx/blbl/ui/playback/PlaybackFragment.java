@@ -737,7 +737,16 @@ public final class PlaybackFragment extends Fragment
     public boolean dispatchFallbackKeyEvent(android.view.KeyEvent event) {
         if (!q() || this.playerView == null || event == null) return false;
         if (verificationDialog != null && verificationDialog.isShowing()) return false;
-        if (f9705x0 != null && f9705x0.getVisibility() == View.VISIBLE) return false;
+        if (f9705x0 != null && f9705x0.getVisibility() == View.VISIBLE) {
+            if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_UP) {
+                if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                        && event.getRepeatCount() == 0) {
+                    l0(false);
+                }
+                return true;
+            }
+            return false;
+        }
         int code = event.getKeyCode();
         if (code == android.view.KeyEvent.KEYCODE_BACK
                 || code == android.view.KeyEvent.KEYCODE_VOLUME_UP
