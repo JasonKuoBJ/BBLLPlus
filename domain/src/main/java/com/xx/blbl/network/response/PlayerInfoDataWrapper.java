@@ -14,12 +14,26 @@ public final class PlayerInfoDataWrapper implements Serializable {
     @SerializedName("subtitle")
     private SubtitleWrapper subtitle;
 
+    @SerializedName("last_play_time")
+    private long last_play_time;
+
+    @SerializedName("last_play_cid")
+    private long last_play_cid;
+
     public final InteractionInfo getInteraction() {
         return this.interaction;
     }
 
     public final SubtitleWrapper getSubtitle() {
         return this.subtitle;
+    }
+
+    public final long getLast_play_time() {
+        return this.last_play_time;
+    }
+
+    public final long getLast_play_cid() {
+        return this.last_play_cid;
     }
 
     public final void setInteraction(InteractionInfo interactionInfo) {

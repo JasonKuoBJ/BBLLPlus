@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.146 更新内容](#v02146-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.147 更新内容](#v02147-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,14 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.147 更新内容
+
+- **修复播放器返回键与 OK 暂停键偶发前几次无反应**：播放页前台焦点丢失时自动归还并转发遥控器按键；焦点停留在进度条时按 OK 键直接切换播放/暂停；改用 `isFullyVisible()` 消除控制栏淡出动画期漏键，并修复 `consumeBackKeyUp` 残留吞返回键的风险。
+- **渐进式快进 / 快退优化**：方向左/右键采用渐进跨度（第 1 下 `5s` → 连续按依次加速 `10s → 15s → 30s`，停顿或换向后自动复位 `5s`），修复快退时间显示符号错误，并累加目标进度避免连按吞步。
+- **修复记忆播放进度偶发失效**：新增按账号隔离的本地多视频进度表（LRU 保留 200 条，按 `aid:cid` 存储），从动态、搜索、推荐、收藏等任意入口重开看过一半的视频均可自动续播；同时补齐 B 站云端 `last_play_time` 跨设备续播，并在播放中每 10 秒自动落盘防丢进度。
+- **版本号展示与检查更新**：关于应用页直接显示当前版本号并新增「检查更新」按钮，支持实时检测 `JasonKuoBJ/BBLLPlus` 最新 GitHub Release。
+- **清爽粉白新图标**：更换为高安全边距的白底粉小电视图标与粉白电视横幅，避免圆角裁切遮挡 `+` 号。
 
 ## v0.2.146 更新内容
 

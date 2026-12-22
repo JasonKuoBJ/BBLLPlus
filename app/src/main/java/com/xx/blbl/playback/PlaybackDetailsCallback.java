@@ -187,6 +187,22 @@ public final class PlaybackDetailsCallback implements NetResultCallback {
                 }
                 if (baseResponse2 != null
                         && (playerInfoDataWrapper = (PlayerInfoDataWrapper) baseResponse2.getData())
+                                != null) {
+                    long cloudTime = playerInfoDataWrapper.getLast_play_time();
+                    long cloudCid = playerInfoDataWrapper.getLast_play_cid();
+                    if (cloudTime >= 3000L
+                            && eVar4.video != null
+                            && eVar4.video.getCid() == requestCid
+                            && (cloudCid == 0L || cloudCid == requestCid)) {
+                        PlaybackFragment resumeTarget =
+                                (PlaybackFragment) eVar4.fragmentReference.get();
+                        if (resumeTarget != null) {
+                            resumeTarget.applyCloudResumePosition(cloudTime);
+                        }
+                    }
+                }
+                if (baseResponse2 != null
+                        && (playerInfoDataWrapper = (PlayerInfoDataWrapper) baseResponse2.getData())
                                 != null
                         && (interaction = playerInfoDataWrapper.getInteraction()) != null
                         && !Intrinsics.areEqual(interaction.getGraph_version(), "")) {

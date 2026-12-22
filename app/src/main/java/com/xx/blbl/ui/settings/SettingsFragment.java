@@ -285,6 +285,14 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
         kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(
                 viewFindViewById2, "findViewById(...)");
         this.O0 = (LinearLayoutCompat) viewFindViewById2;
+        android.widget.TextView aboutName = view.findViewById(R.id.text_app_name);
+        if (aboutName != null) {
+            aboutName.setText(getString(R.string.about_name) + "  v" + SettingsSnapshot.version());
+        }
+        View aboutCheckUpdate = view.findViewById(R.id.button_about_check_update);
+        if (aboutCheckUpdate != null) {
+            aboutCheckUpdate.setOnClickListener(v -> checkVersion());
+        }
         View viewFindViewById3 = view.findViewById(R.id.button_setting_common);
         kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(
                 viewFindViewById3, "findViewById(...)");
@@ -714,12 +722,129 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
                 });
     }
 
+    private static int compareVersionNames(String remote, String local) {
+        String r = remote == null ? "" : remote.trim().replaceFirst("^[vV]", "");
+        String l = local == null ? "" : local.trim().replaceFirst("^[vV]", "");
+        String[] rParts = r.split("[^0-9]+");
+        String[] lParts = l.split("[^0-9]+");
+        int max = Math.max(rParts.length, lParts.length);
+        for (int i = 0; i < max; i++) {
+            int rv = i < rParts.length && !rParts[i].isEmpty() ? Integer.parseInt(rParts[i]) : 0;
+            int lv = i < lParts.length && !lParts[i].isEmpty() ? Integer.parseInt(lParts[i]) : 0;
+            if (rv != lv) return Integer.compare(rv, lv);
+        }
+        return 0;
+    }
+
     public void checkVersion() {
-        new TvSettingsDialog.Builder(requireContext())
-                .setTitle(R.string.check_version)
-                .setMessage("当前版本：" + SettingsSnapshot.version() + "\n此独立构建尚未配置更新源。")
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        final View requesting = this.screenView;
+        final String currentFull = SettingsSnapshot.version();
+        final String currentName = currentFull.split(" ")[0];
+        android.widget.Toast.makeText(requireContext(), "正在检查更新…", android.widget.Toast.LENGTH_SHORT).show();
+        runIo(
+                () -> {
+                    String latestTag = null;
+                    String releaseUrl = "https://github.com/JasonKuoBJ/BBLLPlus/releases";
+                    String releaseNotes = "";
+                    String errorMsg = null;
+                    java.net.HttpURLConnection conn = null;
+                    try {
+                        java.net.URL url =
+                                new java.net.URL(
+                                        "https://api.github.com/repos/JasonKuoBJ/BBLLPlus/releases/latest");
+                        conn = (java.net.HttpURLConnection) url.openConnection();
+                        conn.setConnectTimeout(8000);
+                        conn.setReadTimeout(8000);
+                        conn.setRequestProperty("Accept", "application/vnd.github+json");
+                        conn.setRequestProperty("User-Agent", "BBLLPlus/" + currentName);
+                        int status = conn.getResponseCode();
+                        if (status == 200) {
+                            java.io.BufferedReader reader =
+                                    new java.io.BufferedReader(
+                                            new java.io.InputStreamReader(
+                                                    conn.getInputStream(),
+                                                    java.nio.charset.StandardCharsets.UTF_8));
+                            StringBuilder sb = new StringBuilder();
+                            String line;
+                            while ((line = reader.readLine()) != null) sb.append(line);
+                            reader.close();
+                            org.json.JSONObject json = new org.json.JSONObject(sb.toString());
+                            latestTag = json.optString("tag_name", "");
+                            String html = json.optString("html_url", "");
+                            if (!html.isEmpty()) releaseUrl = html;
+                            releaseNotes = json.optString("body", "").trim();
+                            if (releaseNotes.length() > 300) {
+                                releaseNotes = releaseNotes.substring(0, 300) + "…";
+                            }
+                        } else {
+                            errorMsg = "HTTP " + status;
+                        }
+                    } catch (Exception e) {
+                        errorMsg = e.getMessage();
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                    final String finalTag = latestTag;
+                    final String finalUrl = releaseUrl;
+                    final String finalNotes = releaseNotes;
+                    final String finalError = errorMsg;
+                    runOnMain(
+                            () -> {
+                                if (requesting == null
+                                        || requesting != this.screenView
+                                        || !isAdded()) return;
+                                TvSettingsDialog.Builder dialog =
+                                        new TvSettingsDialog.Builder(requireContext())
+                                                .setTitle(R.string.check_version);
+                                if (finalError != null
+                                        || finalTag == null
+                                        || finalTag.isEmpty()) {
+                                    dialog.setMessage(
+                                            "当前版本：v"
+                                                    + currentFull
+                                                    + "\n\n检查更新失败，请检查网络连接或访问：\n"
+                                                    + finalUrl);
+                                    dialog.setPositiveButton(android.R.string.ok, null);
+                                } else if (compareVersionNames(finalTag, currentName) > 0) {
+                                    String msg =
+                                            "发现新版本："
+                                                    + finalTag
+                                                    + "\n当前版本：v"
+                                                    + currentFull
+                                                    + "\n下载地址："
+                                                    + finalUrl;
+                                    if (!finalNotes.isEmpty()) {
+                                        msg += "\n\n" + finalNotes;
+                                    }
+                                    dialog.setMessage(msg);
+                                    dialog.setPositiveButton(
+                                            android.R.string.ok,
+                                            (d, w) -> {
+                                                try {
+                                                    startActivity(
+                                                            new android.content.Intent(
+                                                                    android.content.Intent.ACTION_VIEW,
+                                                                    android.net.Uri.parse(finalUrl)));
+                                                } catch (Exception ignored) {
+                                                    android.widget.Toast.makeText(
+                                                                    requireContext(),
+                                                                    "请使用浏览器访问：" + finalUrl,
+                                                                    android.widget.Toast.LENGTH_LONG)
+                                                            .show();
+                                                }
+                                            });
+                                } else {
+                                    dialog.setMessage(
+                                            "当前版本：v"
+                                                    + currentFull
+                                                    + "\n最新版本："
+                                                    + finalTag
+                                                    + "\n\n当前已是最新版本！");
+                                    dialog.setPositiveButton(android.R.string.ok, null);
+                                }
+                                dialog.show();
+                            });
+                });
     }
 
     @Override

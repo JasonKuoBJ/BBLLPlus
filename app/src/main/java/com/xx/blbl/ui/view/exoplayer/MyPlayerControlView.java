@@ -400,6 +400,10 @@ public class MyPlayerControlView extends PlayerControlView {
         if (playPauseButton != null) playPauseButton.requestFocus();
     }
 
+    public boolean isTimeBarFocused() {
+        return timeBar != null && timeBar.hasFocus();
+    }
+
     public void clearVideoSettingChangeListener() {
         if (pendingKeyFocus != null) removeCallbacks(pendingKeyFocus);
         videoSettings = null;

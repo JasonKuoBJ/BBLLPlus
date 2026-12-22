@@ -96,6 +96,10 @@ public final class PlaybackFragment extends Fragment
     private boolean verificationRequired;
     private AlertDialog verificationDialog;
     private int recoveryAttempts;
+    private long lastProgressSaveAt;
+    private long lastResumedCid;
+    private boolean restartedFromBeginning;
+    private boolean resumedFromProgress;
     public final Player.Listener playerListener =
             new Player.Listener() {
                 @Override
@@ -575,6 +579,26 @@ public final class PlaybackFragment extends Fragment
         state.f12267J = codecs;
         this.playerView.setVideoCodec(codecs);
         recoveryAttempts = 0;
+        VideoModel currentVideo = state.video;
+        if (currentVideo != null && currentVideo.getCid() != lastResumedCid) {
+            lastResumedCid = currentVideo.getCid();
+            restartedFromBeginning = false;
+            resumedFromProgress = false;
+        }
+        if (currentVideo != null
+                && state.f12278V != 2
+                && !state.f12306t0
+                && !restartedFromBeginning
+                && state.f12289d0 <= 1L) {
+            long saved =
+                    com.xx.blbl.platform.ContinueWatching.loadProgress(
+                            currentVideo.getAid(), currentVideo.getCid());
+            if (saved >= 3000L) {
+                state.f12289d0 = saved;
+            }
+        }
+        long startPosition = state.f12306t0 ? 0 : state.f12289d0;
+        if (startPosition > 1L) resumedFromProgress = true;
         String videoUrl = state.selectedVideoUrl(), audioUrl = null;
         if (!TextUtils.isEmpty(videoUrl)) {
             audioUrl = state.selectedAudioUrl();
@@ -583,14 +607,14 @@ public final class PlaybackFragment extends Fragment
                     TextUtils.isEmpty(audioUrl)
                             ? video
                             : new MergingMediaSource(video, source(audioUrl)),
-                    state.f12306t0 ? 0 : state.f12289d0);
+                    startPosition);
         } else if (state.videoSegments != null && !state.videoSegments.isEmpty()) {
             ArrayList<MediaSource> segments = new ArrayList<>();
             for (Object item : state.videoSegments)
                 segments.add(source(((VideoSegmentModel) item).getUrl()));
             start(
                     new ConcatenatingMediaSource(segments.toArray(new MediaSource[0])),
-                    state.f12289d0);
+                    startPosition);
             this.playerView.setShowMultiWindowTimeBar(true);
         } else {
             j0("No playable stream returned");
@@ -687,6 +711,55 @@ public final class PlaybackFragment extends Fragment
         c0(2);
     }
 
+    public boolean dispatchFallbackKeyEvent(android.view.KeyEvent event) {
+        if (!q() || this.playerView == null || event == null) return false;
+        if (verificationDialog != null && verificationDialog.isShowing()) return false;
+        if (f9705x0 != null && f9705x0.getVisibility() == View.VISIBLE) return false;
+        int code = event.getKeyCode();
+        if (code == android.view.KeyEvent.KEYCODE_BACK
+                || code == android.view.KeyEvent.KEYCODE_VOLUME_UP
+                || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN
+                || code == android.view.KeyEvent.KEYCODE_VOLUME_MUTE
+                || code == android.view.KeyEvent.KEYCODE_POWER) {
+            return false;
+        }
+        if (this.playerView.hasFocus()) return false;
+        boolean playerKey =
+                code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                        || code == android.view.KeyEvent.KEYCODE_ENTER
+                        || code == android.view.KeyEvent.KEYCODE_DPAD_LEFT
+                        || code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+                        || code == android.view.KeyEvent.KEYCODE_DPAD_UP
+                        || code == android.view.KeyEvent.KEYCODE_DPAD_DOWN
+                        || code == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                        || code == android.view.KeyEvent.KEYCODE_MEDIA_PAUSE
+                        || code == android.view.KeyEvent.KEYCODE_MEDIA_PLAY
+                        || code == android.view.KeyEvent.KEYCODE_MENU;
+        if (!playerKey) return false;
+        this.playerView.requestFocus();
+        return this.playerView.dispatchKeyEvent(event);
+    }
+
+    public void applyCloudResumePosition(long lastPlayTimeMs) {
+        if (!canPlay()
+                || this.player == null
+                || this.coordinator.f12278V == 2
+                || this.coordinator.f12306t0
+                || restartedFromBeginning
+                || resumedFromProgress
+                || lastPlayTimeMs < 3000L) {
+            return;
+        }
+        long current = this.player.getCurrentPosition();
+        long duration = this.player.getDuration();
+        if (current >= 5000L) return;
+        if (duration > 0L && lastPlayTimeMs >= duration - 5000L) return;
+        resumedFromProgress = true;
+        this.player.seekTo(lastPlayTimeMs);
+        if (this.playerView != null) this.playerView.seekDmTo(lastPlayTimeMs);
+        toast(n(R.string.tv_resumed_position));
+    }
+
     @Override
     public boolean handleBack() {
         return b0();
@@ -697,13 +770,19 @@ public final class PlaybackFragment extends Fragment
             a0();
             return false;
         }
-        if (this.playerView != null && this.playerView.dismissSettingsOnBack()) return true;
+        if (this.playerView != null && this.playerView.dismissSettingsOnBack()) {
+            this.playerView.requestFocus();
+            return true;
+        }
         if (f9705x0 != null && f9705x0.getVisibility() == View.VISIBLE) {
             l0(false);
             return true;
         }
-        if (this.playerView != null && this.playerView.isControllerFullyVisible()) {
+        if (this.playerView != null
+                && (this.playerView.isControllerFullyVisible()
+                        || this.playerView.isControllerVisible())) {
             this.playerView.hideController();
+            this.playerView.requestFocus();
             return true;
         }
         a0();
@@ -927,8 +1006,13 @@ public final class PlaybackFragment extends Fragment
                 AnimationUtils.loadAnimation(
                         requireContext(), show ? R.anim.slide_up : R.anim.slide_down));
         if (show) RecyclerFocus.request(f9704w0, 0);
-        else if (this.playerView != null)
-            this.playerView.getAppController().requestPlayPauseFocus();
+        else if (this.playerView != null) {
+            if (this.playerView.isControllerVisible()) {
+                this.playerView.getAppController().requestPlayPauseFocus();
+            } else {
+                this.playerView.requestFocus();
+            }
+        }
     }
 
     public void m0(boolean show) {
@@ -990,6 +1074,14 @@ public final class PlaybackFragment extends Fragment
                 f9702u0.setProgress((int) Math.min(Integer.MAX_VALUE, position));
             }
             VideoModel video = this.coordinator.video;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (this.coordinator.f12278V != 2
+                    && video != null
+                    && position >= 3000L
+                    && now - lastProgressSaveAt >= 10000L) {
+                lastProgressSaveAt = now;
+                com.xx.blbl.platform.ContinueWatching.save(video, position, duration);
+            }
             if (this.coordinator.f12278V != 2
                     && !this.coordinator.f12315y0
                     && (position + 1000) / 360000 >= this.coordinator.f12277U
@@ -1161,6 +1253,13 @@ public final class PlaybackFragment extends Fragment
                 if (h() != null) h().onBackPressed();
             } else if (action == 5 && PlaybackFragment.this.player != null
                     && PlaybackFragment.this.coordinator.f12278V != 2) {
+                restartedFromBeginning = true;
+                resumedFromProgress = true;
+                VideoModel current = PlaybackFragment.this.coordinator.video;
+                if (current != null) {
+                    com.xx.blbl.platform.ContinueWatching.clearProgress(
+                            current.getAid(), current.getCid());
+                }
                 PlaybackFragment.this.coordinator.f12289d0 = 0;
                 PlaybackFragment.this.player.seekTo(0);
                 PlaybackFragment.this.player.play();

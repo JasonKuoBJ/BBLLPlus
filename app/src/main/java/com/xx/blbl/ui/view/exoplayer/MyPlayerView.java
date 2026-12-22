@@ -59,6 +59,7 @@ public class MyPlayerView extends FrameLayout {
     private Player player;
     private boolean useController = true, controllerAutoShow, doubleTapEnabled = true;
     private boolean consumeBackKeyUp;
+    private long consumeBackKeyUpAt;
     private CharSequence customErrorMessage;
     private int showBuffering = SHOW_BUFFERING_WHEN_PLAYING;
     private int controllerShowTimeoutMs = MyPlayerControlView.DEFAULT_SHOW_TIMEOUT_MS;
@@ -409,13 +410,16 @@ public class MyPlayerView extends FrameLayout {
                 && event.getAction() == KeyEvent.ACTION_UP
                 && consumeBackKeyUp) {
             consumeBackKeyUp = false;
-            return true;
+            if (android.os.SystemClock.uptimeMillis() - consumeBackKeyUpAt <= 800L) {
+                return true;
+            }
         }
         if (player != null && player.isPlayingAd()) return super.dispatchKeyEvent(event);
         int key = event.getKeyCode();
         if (settingView.isShowing()) {
             if (event.getAction() == KeyEvent.ACTION_DOWN && key == KeyEvent.KEYCODE_BACK) {
                 consumeBackKeyUp = true;
+                consumeBackKeyUpAt = android.os.SystemClock.uptimeMillis();
                 if (event.getRepeatCount() == 0) settingView.onBack();
                 return true;
             }
@@ -423,6 +427,21 @@ public class MyPlayerView extends FrameLayout {
         }
         if (key == KeyEvent.KEYCODE_MENU && event.getAction() == KeyEvent.ACTION_DOWN) {
             showHideSettingView(true);
+            return true;
+        }
+        if (key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                || key == KeyEvent.KEYCODE_MEDIA_PAUSE
+                || key == KeyEvent.KEYCODE_MEDIA_PLAY) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                showController();
+                if (player != null) {
+                    if (key == KeyEvent.KEYCODE_MEDIA_PAUSE) player.pause();
+                    else if (key == KeyEvent.KEYCODE_MEDIA_PLAY) player.play();
+                    else if (player.isPlaying()) player.pause();
+                    else player.play();
+                }
+                controller.requestPlayPauseFocus();
+            }
             return true;
         }
         boolean seekKey = key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -434,7 +453,7 @@ public class MyPlayerView extends FrameLayout {
             cancelInDoubleTapMode();
         }
         if (useController && isDpadKey(key)) {
-            if (!controller.isVisible()) {
+            if (!controller.isFullyVisible()) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN
                         && !gestureListener.handleKeyDown(event)) {
                     showController();
@@ -445,7 +464,9 @@ public class MyPlayerView extends FrameLayout {
             showController();
             if (event.getAction() == KeyEvent.ACTION_DOWN
                     && (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER)
-                    && (!controller.hasFocus() || controller.findFocus() == controller)) {
+                    && (!controller.hasFocus()
+                            || controller.findFocus() == controller
+                            || controller.isTimeBarFocused())) {
                 controller.focusButtonByKeyDown(event);
                 return true;
             }
@@ -509,6 +530,10 @@ public class MyPlayerView extends FrameLayout {
 
     public void hideController() {
         controller.hide();
+    }
+
+    public boolean isControllerVisible() {
+        return controller != null && controller.isVisible();
     }
 
     public boolean isControllerFullyVisible() {

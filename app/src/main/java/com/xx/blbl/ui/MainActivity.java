@@ -201,6 +201,25 @@ public final class MainActivity extends FragmentActivity implements ScreenEvents
     }
 
     @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event != null) {
+            List<Fragment> list = fragments().getFragments();
+            for (int index = list.size() - 1; index >= 0; index--) {
+                Fragment current = list.get(index);
+                if (current.isVisible()
+                        && current instanceof com.xx.blbl.ui.playback.PlaybackFragment) {
+                    if (((com.xx.blbl.ui.playback.PlaybackFragment) current)
+                            .dispatchFallbackKeyEvent(event)) {
+                        return true;
+                    }
+                    break;
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_MENU && event.getAction() == KeyEvent.ACTION_DOWN)
             ScreenEvents.post("keyMenuPress");

@@ -29,6 +29,21 @@ public final class YouTubeOverlay extends ConstraintLayout {
     public DoubleTapListener f9795Q;
     public int f9796R;
     public int f9797S;
+    private long pendingSeekTargetMs = -1L;
+    private int consecutiveSeekCount;
+
+    private int progressiveSeekSeconds() {
+        switch (consecutiveSeekCount) {
+            case 0:
+                return 5;
+            case 1:
+                return 10;
+            case 2:
+                return 15;
+            default:
+                return 30;
+        }
+    }
 
     public YouTubeOverlay(Context context, AttributeSet attributeSet) {
         super(context, attributeSet);
@@ -111,6 +126,8 @@ public final class YouTubeOverlay extends ConstraintLayout {
         m(true);
         circleClipTapView.setPerformAtEnd(
                 () -> {
+                    pendingSeekTargetMs = -1L;
+                    consecutiveSeekCount = 0;
                     if (f9795Q != null) f9795Q.onAnimationEnd();
                     f9791L.setVisibility(INVISIBLE);
                     f9791L.setSeconds(0);
@@ -237,61 +254,55 @@ public final class YouTubeOverlay extends ConstraintLayout {
         }
         boolean zA = kotlin.jvm.internal.Intrinsics.areEqual(boolShouldForward, Boolean.FALSE);
         CircleClipTapView circleClipTapView = this.M;
+        long duration = g3.getDuration();
+        long basePos = pendingSeekTargetMs >= 0L ? pendingSeekTargetMs : Math.max(0L, g3.getCurrentPosition());
+        long targetMs = basePos;
         if (zA) {
             if (secondsView.f9825a0) {
                 m(false);
                 secondsView.setForward(false);
                 secondsView.setSeconds(0);
+                consecutiveSeekCount = 0;
             }
+            int stepSeconds = progressiveSeekSeconds();
+            consecutiveSeekCount++;
             circleClipTapView.a(
                     () -> {
                         M.c(f7, f8);
                         return kotlin.Unit.INSTANCE;
                     });
-            Player g7 = this.f9794P;
-            if (g7 != null) {
-                secondsView.setCurrentProgressStr(
-                        PlayerUiLogic.formatSeconds(
-                                (g7.getCurrentPosition() / ((long) 1000)) + ((long) this.f9796R)));
-            }
-            secondsView.setSeconds(secondsView.getSeconds() + this.f9796R);
-            Player g8 = this.f9794P;
-            o(
-                    g8 != null
-                            ? Long.valueOf(g8.getCurrentPosition() - ((long) (this.f9796R * 1000)))
-                            : null);
+            targetMs = Math.max(0L, basePos - ((long) stepSeconds * 1000L));
+            pendingSeekTargetMs = targetMs;
+            secondsView.setCurrentProgressStr(PlayerUiLogic.formatSeconds(targetMs / 1000L));
+            secondsView.setSeconds(secondsView.getSeconds() + stepSeconds);
+            o(Long.valueOf(targetMs));
         } else if (kotlin.jvm.internal.Intrinsics.areEqual(boolShouldForward, Boolean.TRUE)) {
             if (!secondsView.f9825a0) {
                 m(true);
                 secondsView.setForward(true);
                 secondsView.setSeconds(0);
+                consecutiveSeekCount = 0;
             }
+            int stepSeconds = progressiveSeekSeconds();
+            consecutiveSeekCount++;
             circleClipTapView.a(
                     () -> {
                         M.c(f7, f8);
                         return kotlin.Unit.INSTANCE;
                     });
-            Player g9 = this.f9794P;
-            if (g9 != null) {
-                secondsView.setCurrentProgressStr(
-                        PlayerUiLogic.formatSeconds(
-                                (g9.getCurrentPosition() / ((long) 1000)) + ((long) this.f9796R)));
-            }
-            secondsView.setSeconds(secondsView.getSeconds() + this.f9796R);
-            Player g10 = this.f9794P;
-            o(
-                    g10 != null
-                            ? Long.valueOf(g10.getCurrentPosition() + ((long) (this.f9796R * 1000)))
-                            : null);
+            targetMs =
+                    duration > 0
+                            ? Math.min(duration, basePos + ((long) stepSeconds * 1000L))
+                            : basePos + ((long) stepSeconds * 1000L);
+            pendingSeekTargetMs = targetMs;
+            secondsView.setCurrentProgressStr(PlayerUiLogic.formatSeconds(targetMs / 1000L));
+            secondsView.setSeconds(secondsView.getSeconds() + stepSeconds);
+            o(Long.valueOf(targetMs));
         }
-        Player g11 = this.f9794P;
-        kotlin.jvm.internal.Intrinsics.checkNotNull(g11);
-        int iL = (int) g11.getDuration();
+        int iL = duration > 0 ? (int) Math.min(Integer.MAX_VALUE, duration) : 0;
         ProgressBar progressBar = this.f9792N;
         progressBar.setMax(iL);
-        Player g12 = this.f9794P;
-        kotlin.jvm.internal.Intrinsics.checkNotNull(g12);
-        progressBar.setProgress((int) g12.getCurrentPosition());
+        progressBar.setProgress((int) Math.min(Integer.MAX_VALUE, targetMs));
     }
 
     public final void o(Long l7) {
