@@ -289,10 +289,6 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
         if (aboutName != null) {
             aboutName.setText(getString(R.string.about_name) + "  v" + SettingsSnapshot.version());
         }
-        View aboutCheckUpdate = view.findViewById(R.id.button_about_check_update);
-        if (aboutCheckUpdate != null) {
-            aboutCheckUpdate.setOnClickListener(v -> checkVersion());
-        }
         View viewFindViewById3 = view.findViewById(R.id.button_setting_common);
         kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(
                 viewFindViewById3, "findViewById(...)");
