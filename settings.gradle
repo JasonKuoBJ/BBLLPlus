@@ -12,7 +12,7 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = 'BBLLStandalone'
+rootProject.name = 'BBLLPlus'
 include ':domain', ':network', ':app'
 include ':asimplecache'
 project(':asimplecache').projectDir = file('vendor/asimplecache')

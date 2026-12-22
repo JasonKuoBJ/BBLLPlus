@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.146 更新内容](#v02146-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLTV/issues)
+[下载安装](#下载安装) · [v0.2.146 更新内容](#v02146-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -31,7 +31,7 @@ BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源�
 
 ## 下载安装
 
-从 [GitHub Releases](https://github.com/JasonKuoBJ/BBLLTV/releases) 下载最新版本 APK，也可以按下文自行构建。
+从 [GitHub Releases](https://github.com/JasonKuoBJ/BBLLPlus/releases) 下载最新版本 APK，也可以按下文自行构建。
 
 1. 将 APK 下载并传输到电视或安卓电视盒子。
 2. 在设备上允许对应安装来源，打开 APK 完成安装（包名 `com.damon.bblab.standalone`，与原版 `BBLLTV` 互不冲突）。
