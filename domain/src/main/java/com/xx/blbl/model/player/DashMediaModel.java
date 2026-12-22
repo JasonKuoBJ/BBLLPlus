@@ -115,11 +115,16 @@ public final class DashMediaModel implements Serializable {
     public final ArrayList<String> playableURLs() {
         String base = this.base_url;
         ArrayList<String> arrayList = this.backup_url;
-        Intrinsics.checkNotNullParameter(base, "base");
         ArrayList<String> arrayList2 = new ArrayList<>();
-        arrayList2.add(base);
+        if (base != null && !base.trim().isEmpty()) {
+            arrayList2.add(base);
+        }
         if (arrayList != null) {
-            arrayList2.addAll(arrayList);
+            for (String url : arrayList) {
+                if (url != null && !url.trim().isEmpty() && !arrayList2.contains(url)) {
+                    arrayList2.add(url);
+                }
+            }
         }
         java.util.Collections.sort(arrayList2, com.xx.blbl.recovery.DomainSupport.CDN_ORDER);
         return arrayList2;

@@ -17,21 +17,31 @@ final class UserAgentPool {
 
     static String next() {
         int chrome = between(120, 133);
+        int macMajor = between(12, 15);
+        int macMinor = between(1, 7);
         String[] values = {
-            BASE
-                    + between(12, 15)
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X "
+                    + macMajor
                     + '_'
-                    + between(1, 7)
+                    + macMinor
                     + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/"
                     + chrome
                     + ".0.0.0 Safari/537.36",
-            BASE
-                    + between(12, 15)
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X "
+                    + macMajor
                     + '_'
-                    + between(1, 7)
+                    + macMinor
                     + ") AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15",
-            BASE + chrome + ".0.0.0 Safari/537.36 Edg/" + chrome + ".0.0.0",
-            BASE + chrome + ".0.0.0 Safari/537.36"
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
+                    + " Chrome/"
+                    + chrome
+                    + ".0.0.0 Safari/537.36 Edg/"
+                    + chrome
+                    + ".0.0.0",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
+                    + " Chrome/"
+                    + chrome
+                    + ".0.0.0 Safari/537.36"
         };
         return values[RANDOM.nextInt(values.length)];
     }

@@ -190,8 +190,49 @@ public final class DynamicFragment extends TabScreenFragment {
         f9617H0 = view.findViewById(R.id.recyclerViewRight);
         f9618I0 = new DynamicFeedAdapter(0);
         J0 = new DynamicVideoFeedAdapter();
-        f9620L0 = new LinearLayoutManager(requireContext());
-        f9619K0 = new WrapContentGirdLayoutManager(requireContext(), 3);
+        f9620L0 =
+                new LinearLayoutManager(requireContext()) {
+                    @Override
+                    public View onInterceptFocusSearch(View focused, int direction) {
+                        if (direction == View.FOCUS_DOWN || direction == View.FOCUS_UP) {
+                            View itemView = findContainingItemView(focused);
+                            if (itemView != null) {
+                                int pos = getPosition(itemView);
+                                int count = getItemCount();
+                                if (pos != RecyclerView.NO_POSITION && count > 0) {
+                                    int target = direction == View.FOCUS_DOWN ? pos + 1 : pos - 1;
+                                    if (target < 0 || target >= count) {
+                                        return focused;
+                                    }
+                                    if (findViewByPosition(target) == null) {
+                                        scrollToPosition(target);
+                                        return focused;
+                                    }
+                                }
+                            }
+                        }
+                        return super.onInterceptFocusSearch(focused, direction);
+                    }
+
+                    @Override
+                    public View onFocusSearchFailed(
+                            View focused,
+                            int focusDirection,
+                            RecyclerView.Recycler recycler,
+                            RecyclerView.State state) {
+                        View result =
+                                super.onFocusSearchFailed(focused, focusDirection, recycler, state);
+                        if (result == null
+                                && (focusDirection == View.FOCUS_DOWN
+                                        || focusDirection == View.FOCUS_UP)) {
+                            return focused;
+                        }
+                        return result;
+                    }
+                };
+        f9619K0 =
+                new WrapContentGirdLayoutManager(requireContext(), 3)
+                        .setTrapVerticalEdges(true, true);
         f9616G0.setAdapter(f9618I0);
         f9616G0.setLayoutManager(f9620L0);
         f9617H0.setAdapter(J0);

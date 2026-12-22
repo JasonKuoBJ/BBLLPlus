@@ -74,7 +74,7 @@ public final class HomeFragment extends TabScreenFragment
             if (AppController.f9455a
                             .application()
                             .getSharedPreferences("BLBL", 0)
-                            .getInt("defaultStartPage", 1)
+                            .getInt("defaultStartPage", 3)
                     == 0) {
                 i4 = 0;
             }

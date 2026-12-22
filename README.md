@@ -1,35 +1,41 @@
 <div align="center">
 
-<img src="app/src/main/res/mipmap-nodpi/ic_launcher_tv.png" width="320" alt="BBLLTV" />
+<img src="app/src/main/res/mipmap-nodpi/ic_launcher_tv.png" width="320" alt="BBLL+" />
 
-# BBLLTV
+# BBLL+
 
-面向 Android TV 的第三方哔哩哔哩客户端
+面向 Android TV 的第三方哔哩哔哩客户端（基于 [BBLLTV v0.2.145](https://github.com/leowang-evo/BBLLTV) 持续优化）
 
-为遥控器操作、流畅播放和大屏浏览持续优化。
+为遥控器操作、稳定播放和大屏浏览持续优化。
 
 ![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/leowang-evo/BBLLTV/issues)
+[下载安装](#下载安装) · [v0.2.146 更新内容](#v02146-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLTV/issues)
 
 </div>
 
 > [!IMPORTANT]
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
-BBLLTV 基于 [BBLL](https://github.com/xiaye13579/BBLL) 进行功能重建与电视适配，延续其大屏使用方式，并持续改进焦点导航、播放菜单、列表刷新和设置界面。
+BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
 
-本项目可直接从源码构建，正常编译不依赖原 APK 或原 DEX。它是功能重建工程，并非原作者原始源码的逐字还原，也不是哔哩哔哩官方客户端。
+## v0.2.146 更新内容
+
+- **修复部分视频默认 HEVC 播放黑屏**：`HEVC` 编码匹配同时兼容 `hev*`、`hvc*`（如 `hvc1.1.6.L120.90`）及 `codecid == 12`，解决部分视频格式菜单缺失 HEVC 并误选电视不支持的 AV1 轨道导致黑屏的问题。
+- **播放出错自动恢复**：播放器遇到网络/CDN 异常时自动切换 `backup_url` 备用线路；遇到视频/音频解码失败时自动按电视友好顺序降级（`HEVC → AVC → AV1`，音轨优先回退至标准 AAC）。
+- **网络与流地址加固**：修复 `UserAgentPool` 生成畸形 User-Agent 的问题，过滤空白流地址并去重，规范 `Origin` 请求头。
+- **修复动态页与主菜单栏遥控器长按焦点飘移**：长按上下键快速滚动动态视频网格、UP 主列表或左侧主菜单栏时，焦点不再逃逸到相邻区域，末行缺列也能平滑落焦。
+- **品牌与默认配置优化**：应用更名为 **BBLL+** 并启用全新霓虹风格图标与电视横幅；默认启动页设为**动态**，默认画质 **1080P 60**、编码 **HEVC**，弹幕默认字号 **45**、显示区域 **1/4**；关于页新增本仓库地址。
 
 ## 下载安装
 
-从 [GitHub Releases](https://github.com/leowang-evo/BBLLTV/releases) 下载 APK、源码归档和校验文件，也可以按下文自行构建。
+从 [GitHub Releases](https://github.com/JasonKuoBJ/BBLLTV/releases) 下载最新版本 APK，也可以按下文自行构建。
 
 1. 将 APK 下载并传输到电视或安卓电视盒子。
-2. 在设备上允许对应安装来源，打开 APK 完成安装。
-3. 启动 **BBLLTV**；需要使用动态、收藏、历史等账号功能时，按应用提示扫码登录。
+2. 在设备上允许对应安装来源，打开 APK 完成安装（包名 `com.damon.bblab.standalone`，与原版 `BBLLTV` 互不冲突）。
+3. 启动 **BBLL+**；需要使用动态、收藏、历史等账号功能时，按应用提示扫码登录。
 
 应用内更新源尚未配置，后续更新请查看 Releases。覆盖安装需要保持相同包名与签名；自行编译的安装包与下载包是否兼容，取决于所用的构建及签名配置。
 
@@ -152,7 +158,8 @@ python3 tools/run_gradle.py :app:assembleBenchmark
 
 ## 致谢
 
-- [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)：本项目的功能重建来源，感谢原作者的大屏界面与操作设计。
+- [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)：本定制版的直接上游项目，感谢其开源维护与电视端适配。
+- [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)：原项目的功能与大屏交互设计来源，感谢原作者的工作。
 - AndroidX、Media3、AkDanmaku、Glide、OkHttp、Retrofit、RxJava、ZXing、PersistentCookieJar、ASimpleCache 等项目：提供播放器、界面、网络、弹幕与缓存组件。具体版本见[应用依赖](app/build.gradle)、[网络依赖](network/build.gradle)和[数据模型依赖](domain/build.gradle)。
 - 提供设备测试、复现步骤和使用反馈的用户。
 

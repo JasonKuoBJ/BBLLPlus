@@ -105,7 +105,7 @@ public final class MyLibraryFragment extends TabScreenFragment implements View.O
                     AppController.f9455a
                                     .application()
                                     .getSharedPreferences("BLBL", 0)
-                                    .getInt("defaultStartPage", 1)
+                                    .getInt("defaultStartPage", 3)
                             - 4;
             if (i7 >= 0) {
                 i4 = i7;

@@ -136,7 +136,7 @@ public final class MainActivity extends FragmentActivity implements ScreenEvents
         int selected;
         if (state != null) selected = state.getInt("recovery_selected_tab", 0);
         else {
-            int page = preferences().getInt("defaultStartPage", 1);
+            int page = preferences().getInt("defaultStartPage", 3);
             selected = page == 2 ? 1 : page == 3 ? 2 : page >= 4 && page < 9 ? 4 : 0;
         }
         this.selectedTab = selected;

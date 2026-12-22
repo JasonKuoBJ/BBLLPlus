@@ -159,8 +159,8 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         SharedPreferences prefs = context.getSharedPreferences("BLBL", 0);
         setDmEnable(prefs.getInt("dmSwitch", 1) == 1);
         setDmAlpha(prefs.getFloat("dmAlpha", 1f));
-        setDmTextScaleParam(prefs.getInt("dmTextSize", 40));
-        setScreenPartParam(prefs.getInt("dmScreenArea", 3));
+        setDmTextScaleParam(prefs.getInt("dmTextSize", 45));
+        setScreenPartParam(prefs.getInt("dmScreenArea", 1));
         setDmSpeedParam(prefs.getInt("dmSpeed", 4));
         setDmAllowTop(prefs.getBoolean("dmAllowTop", false));
         setDmAllowBottom(prefs.getBoolean("dmAllowBottom", false));
@@ -246,7 +246,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         rows.add(row(title, "", 0, 1));
         if (title == R.string.video_quality
                 && premiumMember
-                && getContext().getSharedPreferences("BLBL", 0).getInt("defaultResolution", 80)
+                && getContext().getSharedPreferences("BLBL", 0).getInt("defaultResolution", 116)
                         == 80)
             rows.get(0).setShowValue(getContext().getString(R.string.more_quality_tip));
         for (T value : values) {

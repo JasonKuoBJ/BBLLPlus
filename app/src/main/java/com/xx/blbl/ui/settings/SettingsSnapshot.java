@@ -53,7 +53,7 @@ final class SettingsSnapshot {
         set(page.f9549R0, 1, limit == 0 ? "无限制" : limit + "MB");
         set(page.f9549R0, 2, version());
         for (StartPageEnum item : StartPageEnum.values())
-            if (item.getOrder() == prefs.getInt("defaultStartPage", 1))
+            if (item.getOrder() == prefs.getInt("defaultStartPage", 3))
                 set(page.f9549R0, 3, item.getShowName());
         array(
                 page.f9549R0,
@@ -67,7 +67,7 @@ final class SettingsSnapshot {
                 prefs.getInt("theme", 1));
         set(page.f9549R0, 6, bool(prefs.getBoolean("fullscreenEnable", true)));
         for (VideoQuality item : VideoQuality.values())
-            if (item.getCode() == prefs.getInt("defaultResolution", 80))
+            if (item.getCode() == prefs.getInt("defaultResolution", 116))
                 set(page.f9550S0, 0, item.getShowName());
         for (AudioQuality item : AudioQuality.values())
             if (item.getCode() == prefs.getInt("defaultAudioTrack", 30280))
@@ -94,9 +94,9 @@ final class SettingsSnapshot {
         set(page.f9550S0, 16, prefs.getInt("ffSeekSecond", 10) + "s");
         set(page.T0, 0, bool(prefs.getInt("dmSwitch", 1) == 1));
         set(page.T0, 1, String.format(Locale.CHINA, "%.2f", prefs.getFloat("dmAlpha", 1.0f)));
-        set(page.T0, 2, String.valueOf(prefs.getInt("dmTextSize", 40)));
+        set(page.T0, 2, String.valueOf(prefs.getInt("dmTextSize", 45)));
         for (DmScreenArea item : DmScreenArea.values())
-            if (item.getArea() == prefs.getInt("dmScreenArea", 3))
+            if (item.getArea() == prefs.getInt("dmScreenArea", 1))
                 set(page.T0, 3, item.getShowName());
         set(page.T0, 4, String.valueOf(prefs.getInt("dmSpeed", 4)));
         set(page.T0, 5, bool(prefs.getBoolean("dmAllowTop", false)));

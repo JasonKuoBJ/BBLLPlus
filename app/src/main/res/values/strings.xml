@@ -21,8 +21,8 @@
     <string name="abc_searchview_description_voice">Voice search</string>
     <string name="abc_toolbar_collapse_description">Collapse</string>
     <string name="about_app">关于应用</string>
-    <string name="about_name">BBLLTV</string>
-    <string name="about_desc">面向 Android TV 的第三方哔哩哔哩客户端，围绕遥控器操作、流畅播放和大屏体验持续优化。\n\n基于 BBLL 进行功能重建与电视适配，感谢原作者的工作。视频、账号与互动数据来自哔哩哔哩。\n\n<b>原项目 · BBLL</b>\nhttps://github.com/xiaye13579/BBLL\n\n<b>新项目 · BBLLTV</b>\nhttps://github.com/leowang-evo/BBLLTV\n\n本版本未启用设备信息或崩溃日志上传。</string>
+    <string name="about_name">BBLL+</string>
+    <string name="about_desc">面向 Android TV 的第三方哔哩哔哩客户端，围绕遥控器操作、流畅播放和大屏体验持续优化。\n\n基于 BBLL 进行功能重建与电视适配，感谢原作者的工作。视频、账号与互动数据来自哔哩哔哩。\n\n<b>原项目 · BBLL</b>\nhttps://github.com/xiaye13579/BBLL\n\n<b>上游项目 · BBLLTV</b>\nhttps://github.com/leowang-evo/BBLLTV\n\n<b>当前定制 · BBLL+</b>\nhttps://github.com/JasonKuoBJ/BBLLTV\n\n本版本未启用设备信息或崩溃日志上传。</string>
     <string name="accept">接受</string>
     <string name="account">账号</string>
     <string name="after_play">播放完成后</string>
@@ -32,7 +32,7 @@
     <string name="androidx_startup">androidx.startup</string>
     <string name="animation">番剧</string>
     <string name="app_exit">再按一次返回退出应用</string>
-    <string name="app_name">BBLLTV</string>
+    <string name="app_name">BBLL+</string>
     <string name="appbar_scrolling_view_behavior">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
     <string name="appcenter_distribute_dialog_actioned_on_disabled_toast">Distribute was disabled</string>
     <string name="appcenter_distribute_download_progress_number_format">%1$d MB of %2$d MB</string>

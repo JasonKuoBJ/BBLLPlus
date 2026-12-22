@@ -92,8 +92,10 @@ public final class PlaybackFragment extends Fragment
     private long liveChatGeneration;
     private List<DanmakuItemData> pendingDmData;
     private boolean pendingDmReset;
+    private static final int MAX_RECOVERY_ATTEMPTS = 6;
     private boolean verificationRequired;
     private AlertDialog verificationDialog;
+    private int recoveryAttempts;
     public final Player.Listener playerListener =
             new Player.Listener() {
                 @Override
@@ -124,7 +126,9 @@ public final class PlaybackFragment extends Fragment
 
                 @Override
                 public void onPlayerError(PlaybackException error) {
-                    j0(error.getMessage());
+                    if (!tryRecoverPlayback(error)) {
+                        j0(error.getMessage());
+                    }
                 }
 
                 @Override
@@ -323,7 +327,7 @@ public final class PlaybackFragment extends Fragment
     public DefaultDataSource.Factory X() {
         boolean live = this.coordinator.f12278V == 2;
         Map<String, String> headers = new HashMap<>();
-        headers.put("Origin", live ? "https://live.bilibili.com/" : "https://www.bilibili.com/");
+        headers.put("Origin", live ? "https://live.bilibili.com" : "https://www.bilibili.com");
         VideoModel video = this.coordinator.video;
         String referer = live ? "https://live.bilibili.com/" : "https://www.bilibili.com/";
         if (video != null) {
@@ -376,12 +380,124 @@ public final class PlaybackFragment extends Fragment
         playbackEverStarted = true;
     }
 
+    private boolean tryRecoverPlayback(PlaybackException error) {
+        if (!q() || this.coordinator.f12278V == 2 || recoveryAttempts >= MAX_RECOVERY_ATTEMPTS) {
+            return false;
+        }
+        int code = error == null ? 0 : error.errorCode;
+        boolean audioError =
+                code == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED
+                        || code == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED;
+        boolean decoderError =
+                (code >= PlaybackException.ERROR_CODE_DECODER_INIT_FAILED
+                                && code <= PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED)
+                        || code == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED;
+        boolean ioError =
+                code >= PlaybackException.ERROR_CODE_IO_UNSPECIFIED
+                        && code <= PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED;
+
+        String nextVideo = null;
+        String nextAudio = null;
+        String reason = null;
+        if (audioError) {
+            nextAudio = this.coordinator.fallbackAudioTrack();
+            if (nextAudio != null) {
+                nextVideo = this.coordinator.currentVideoUrl();
+                reason = "audio-fallback";
+            } else {
+                nextAudio = this.coordinator.nextBackupAudioUrl();
+                if (nextAudio != null) {
+                    nextVideo = this.coordinator.currentVideoUrl();
+                    reason = "audio-backup-cdn";
+                }
+            }
+        } else if (decoderError) {
+            nextVideo = this.coordinator.fallbackVideoCodec();
+            if (nextVideo != null) {
+                nextAudio = this.coordinator.currentAudioUrl();
+                if (TextUtils.isEmpty(nextAudio)) nextAudio = this.coordinator.selectedAudioUrl();
+                reason = "video-codec-fallback:" + this.coordinator.f12286b0;
+            } else {
+                nextVideo = this.coordinator.nextBackupVideoUrl();
+                if (nextVideo != null) {
+                    nextAudio = this.coordinator.currentAudioUrl();
+                    reason = "video-backup-cdn";
+                }
+            }
+        } else if (ioError) {
+            nextVideo = this.coordinator.nextBackupVideoUrl();
+            if (nextVideo != null) {
+                nextAudio = this.coordinator.currentAudioUrl();
+                reason = "video-backup-cdn";
+            } else {
+                nextAudio = this.coordinator.nextBackupAudioUrl();
+                if (nextAudio != null) {
+                    nextVideo = this.coordinator.currentVideoUrl();
+                    reason = "audio-backup-cdn";
+                } else {
+                    nextVideo = this.coordinator.fallbackVideoCodec();
+                    if (nextVideo != null) {
+                        nextAudio = this.coordinator.currentAudioUrl();
+                        if (TextUtils.isEmpty(nextAudio)) {
+                            nextAudio = this.coordinator.selectedAudioUrl();
+                        }
+                        reason = "io-codec-fallback:" + this.coordinator.f12286b0;
+                    }
+                }
+            }
+        } else {
+            nextVideo = this.coordinator.nextBackupVideoUrl();
+            if (nextVideo != null) {
+                nextAudio = this.coordinator.currentAudioUrl();
+                reason = "video-backup-cdn";
+            } else {
+                nextVideo = this.coordinator.fallbackVideoCodec();
+                if (nextVideo != null) {
+                    nextAudio = this.coordinator.currentAudioUrl();
+                    if (TextUtils.isEmpty(nextAudio)) nextAudio = this.coordinator.selectedAudioUrl();
+                    reason = "video-codec-fallback:" + this.coordinator.f12286b0;
+                }
+            }
+        }
+
+        if (TextUtils.isEmpty(nextVideo)) return false;
+        recoveryAttempts++;
+        android.util.Log.w(
+                "BBLLPlayback",
+                "Recovering playback ("
+                        + recoveryAttempts
+                        + "/"
+                        + MAX_RECOVERY_ATTEMPTS
+                        + ") after error="
+                        + code
+                        + " via "
+                        + reason);
+        long position =
+                this.player != null && this.player.getCurrentPosition() > 0
+                        ? this.player.getCurrentPosition()
+                        : this.coordinator.f12289d0;
+        if (this.playerView != null && this.coordinator.f12286b0 != null) {
+            this.playerView.selectVideoCodec(this.coordinator.f12286b0);
+        }
+        MediaSource video = source(nextVideo);
+        start(
+                TextUtils.isEmpty(nextAudio)
+                        ? video
+                        : new MergingMediaSource(video, source(nextAudio)),
+                position);
+        return true;
+    }
+
     private void changeTracks() {
+        recoveryAttempts = 0;
         String video = this.coordinator.selectedVideoUrl();
         if (TextUtils.isEmpty(video)) return;
         long position =
                 this.player == null ? this.coordinator.f12289d0 : this.player.getCurrentPosition();
         String audio = this.coordinator.selectedAudioUrl();
+        if (this.playerView != null && this.coordinator.f12286b0 != null) {
+            this.playerView.selectVideoCodec(this.coordinator.f12286b0);
+        }
         start(
                 TextUtils.isEmpty(audio)
                         ? source(video)
@@ -392,6 +508,7 @@ public final class PlaybackFragment extends Fragment
     public static void S(PlaybackFragment fragment, int index) {
         if (index < 0 || index >= fragment.coordinator.f12266I.size()) return;
         fragment.manualAudioSelection = true;
+        fragment.coordinator.resetRecoveryState();
         fragment.coordinator.f12288c0 = (AudioQuality) fragment.coordinator.f12266I.get(index);
         fragment.coordinator.f12269L = fragment.coordinator.f12288c0;
         fragment.changeTracks();
@@ -400,6 +517,7 @@ public final class PlaybackFragment extends Fragment
     public static void T(PlaybackFragment fragment, int index) {
         PlaybackCoordinator state = fragment.coordinator;
         if (index < 0 || index >= state.f12265H.size()) return;
+        fragment.recoveryAttempts = 0;
         state.f12316z = index;
         state.f12268K = (VideoQuality) state.f12265H.get(index);
         state.f12297k0 = state.f12268K;
@@ -411,6 +529,7 @@ public final class PlaybackFragment extends Fragment
 
     public static void U(PlaybackFragment fragment, int index) {
         if (index < 0 || index >= fragment.coordinator.f12267J.size()) return;
+        fragment.coordinator.resetRecoveryState();
         fragment.coordinator.f12286b0 = (VideoCodecEnum) fragment.coordinator.f12267J.get(index);
         fragment.changeTracks();
     }
@@ -452,14 +571,10 @@ public final class PlaybackFragment extends Fragment
         this.playerView.setAudiosSelect(audios);
         if ((!manualAudioSelection || !audios.contains(state.f12288c0))
                 && audios.contains(state.f12269L)) state.f12288c0 = state.f12269L;
-        ArrayList<VideoCodecEnum> codecs = new ArrayList<>();
-        if (dash != null && dash.getVideo() != null)
-            for (DashMediaModel video : dash.getVideo())
-                for (VideoCodecEnum codec : VideoCodecEnum.values())
-                    if (video.getCodecs().startsWith(codec.getValue()) && !codecs.contains(codec))
-                        codecs.add(codec);
+        ArrayList<VideoCodecEnum> codecs = state.availableVideoCodecs(info);
         state.f12267J = codecs;
         this.playerView.setVideoCodec(codecs);
+        recoveryAttempts = 0;
         String videoUrl = state.selectedVideoUrl(), audioUrl = null;
         if (!TextUtils.isEmpty(videoUrl)) {
             audioUrl = state.selectedAudioUrl();
