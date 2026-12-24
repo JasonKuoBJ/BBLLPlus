@@ -1,9 +1,17 @@
 package com.xx.blbl.ui.home;
 
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.GridLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AppCompatDialog;
+import androidx.appcompat.widget.AppCompatTextView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -17,6 +25,8 @@ import com.xx.blbl.model.video.VideoModel;
 import com.xx.blbl.network.NetResultCallback;
 import com.xx.blbl.network.NetworkManager;
 import com.xx.blbl.network.response.*;
+import com.xx.blbl.platform.PinyinInitial;
+import com.xx.blbl.platform.RecyclerFocus;
 import com.xx.blbl.state.AppState;
 import com.xx.blbl.ui.adapter.DynamicFeedAdapter;
 import com.xx.blbl.ui.adapter.DynamicVideoFeedAdapter;
@@ -54,6 +64,9 @@ public final class DynamicFragment extends TabScreenFragment {
     private int generation;
     private int videoRequest;
     private int savedVideoFocusPosition = RecyclerView.NO_POSITION;
+    private AppCompatTextView buttonAuthorFilter;
+    private final ArrayList<FollowingProfileModelWrapper> allAuthors = new ArrayList<>();
+    private String activeInitialFilter;
 
     private <T> NetResultCallback<T> callback(
             ScreenResult.Action<T> success, ScreenResult.Action<Throwable> failure) {
@@ -213,6 +226,11 @@ public final class DynamicFragment extends TabScreenFragment {
 
     @Override
     public void bindScreen(View view) {
+        buttonAuthorFilter = view.findViewById(R.id.button_author_filter);
+        if (buttonAuthorFilter != null) {
+            updateFilterButtonText();
+            buttonAuthorFilter.setOnClickListener(v -> showInitialFilterDialog());
+        }
         f9616G0 = view.findViewById(R.id.recyclerViewLeft);
         f9617H0 = view.findViewById(R.id.recyclerViewRight);
         f9618I0 = new DynamicFeedAdapter(0);
@@ -228,7 +246,12 @@ public final class DynamicFragment extends TabScreenFragment {
                                 int count = getItemCount();
                                 if (pos != RecyclerView.NO_POSITION && count > 0) {
                                     int target = direction == View.FOCUS_DOWN ? pos + 1 : pos - 1;
-                                    if (target < 0 || target >= count) {
+                                    if (target < 0) {
+                                        return buttonAuthorFilter != null
+                                                ? buttonAuthorFilter
+                                                : focused;
+                                    }
+                                    if (target >= count) {
                                         return focused;
                                     }
                                     if (findViewByPosition(target) == null) {
@@ -323,7 +346,9 @@ public final class DynamicFragment extends TabScreenFragment {
                                             && cached instanceof List
                                             && f9618I0 != null) {
                                         f9626U0 = true;
-                                        f9618I0.b((List) cached);
+                                        allAuthors.clear();
+                                        allAuthors.addAll((List) cached);
+                                        applyAuthorFilter(false);
                                     }
                                 });
                     });
@@ -340,7 +365,9 @@ public final class DynamicFragment extends TabScreenFragment {
                                         f9631Z0 = true;
                                         loadMoreAuthors();
                                     } else {
-                                        f9618I0.b(authors);
+                                        allAuthors.clear();
+                                        allAuthors.addAll(authors);
+                                        applyAuthorFilter(false);
                                         f9627V0.clear();
                                         for (FollowingProfileModelWrapper author : authors) {
                                             FollowingProfileModel profile =
@@ -401,9 +428,19 @@ public final class DynamicFragment extends TabScreenFragment {
                                             }
                                     }
                                     if (!extra.isEmpty() && f9618I0 != null) {
-                                        int start = f9618I0.f10342b.size();
-                                        f9618I0.f10342b.addAll(extra);
-                                        f9618I0.notifyItemRangeInserted(start, extra.size());
+                                        allAuthors.addAll(extra);
+                                        if (TextUtils.isEmpty(activeInitialFilter)) {
+                                            int start = f9618I0.f10342b.size();
+                                            f9618I0.f10342b.addAll(extra);
+                                            f9618I0.notifyItemRangeInserted(start, extra.size());
+                                        } else {
+                                            applyAuthorFilter(false);
+                                        }
+                                    }
+                                    if (!TextUtils.isEmpty(activeInitialFilter)
+                                            && f9631Z0
+                                            && !f9630Y0) {
+                                        loadMoreAuthors();
                                     }
                                     if (f9632a1 == 1) loadVideos();
                                 },
@@ -424,6 +461,103 @@ public final class DynamicFragment extends TabScreenFragment {
         else if ("backPressed".equals(event) && f9617H0 != null) f9617H0.scrollToPosition(0);
     }
 
+    private void updateFilterButtonText() {
+        if (buttonAuthorFilter == null) return;
+        buttonAuthorFilter.setText(
+                TextUtils.isEmpty(activeInitialFilter)
+                        ? "首字母: 全部"
+                        : "首字母: " + activeInitialFilter);
+    }
+
+    private void applyAuthorFilter(boolean focusList) {
+        if (f9618I0 == null) return;
+        String selectedUid = f9618I0.a();
+        if (TextUtils.isEmpty(activeInitialFilter)) {
+            f9618I0.setFilteredList(allAuthors, selectedUid);
+        } else {
+            ArrayList<FollowingProfileModelWrapper> filtered = new ArrayList<>();
+            for (FollowingProfileModelWrapper item : allAuthors) {
+                FollowingProfileModel profile = item.getUser_profile();
+                BaseUserModel info = profile == null ? null : profile.getInfo();
+                String name = info == null ? null : info.getUname();
+                if (activeInitialFilter.equals(PinyinInitial.initialOf(name))) {
+                    filtered.add(item);
+                }
+            }
+            f9618I0.setFilteredList(filtered, selectedUid);
+        }
+        if (focusList && f9616G0 != null) {
+            int targetPos =
+                    !TextUtils.isEmpty(activeInitialFilter) && f9618I0.getItemCount() > 1 ? 1 : 0;
+            RecyclerFocus.request(f9616G0, targetPos);
+        }
+    }
+
+    private void showInitialFilterDialog() {
+        if (!isAttachedToHost() || getContext() == null) return;
+        AppCompatDialog dialog = new AppCompatDialog(requireContext(), R.style.DialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout container = new LinearLayout(requireContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(32, 28, 32, 28);
+        container.setBackgroundResource(R.drawable.transparent_black_bg);
+
+        TextView title = new TextView(requireContext());
+        title.setText("按 UP 主首字母筛选");
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 30);
+        title.setTextColor(0xFFFFFFFF);
+        title.setPadding(8, 0, 8, 20);
+        container.addView(title);
+
+        GridLayout grid = new GridLayout(requireContext());
+        grid.setColumnCount(7);
+        String[] keys = {
+            "全部", "A", "B", "C", "D", "E", "F",
+            "G", "H", "I", "J", "K", "L", "M",
+            "N", "O", "P", "Q", "R", "S", "T",
+            "U", "V", "W", "X", "Y", "Z", "#"
+        };
+        View initialFocus = null;
+        for (String key : keys) {
+            boolean isAll = "全部".equals(key);
+            boolean active =
+                    (isAll && TextUtils.isEmpty(activeInitialFilter))
+                            || (!isAll && key.equals(activeInitialFilter));
+            AppCompatTextView cell = new AppCompatTextView(requireContext());
+            cell.setText(key);
+            cell.setGravity(Gravity.CENTER);
+            cell.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 24);
+            cell.setTextColor(active ? 0xFFFF729F : 0xFFFFFFFF);
+            cell.setBackgroundResource(R.drawable.tv_player_button);
+            cell.setFocusable(true);
+            cell.setClickable(true);
+            GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+            params.width = 88;
+            params.height = 68;
+            params.setMargins(6, 6, 6, 6);
+            cell.setLayoutParams(params);
+            cell.setOnClickListener(
+                    v -> {
+                        activeInitialFilter = isAll ? null : key;
+                        updateFilterButtonText();
+                        applyAuthorFilter(true);
+                        if (!isAll && f9631Z0 && !f9630Y0) {
+                            loadMoreAuthors();
+                        }
+                        dialog.dismiss();
+                    });
+            grid.addView(cell);
+            if (active) initialFocus = cell;
+        }
+        container.addView(grid);
+        dialog.setContentView(container);
+        dialog.show();
+        if (initialFocus != null) {
+            initialFocus.requestFocus();
+        }
+    }
+
     @Override
     public void releaseScreenView() {
         generation++;
@@ -431,6 +565,8 @@ public final class DynamicFragment extends TabScreenFragment {
             J0.lastFocusedItem = null;
             J0.items.clear();
         }
+        buttonAuthorFilter = null;
+        allAuthors.clear();
         f9618I0 = null;
         J0 = null;
         f9616G0 = null;

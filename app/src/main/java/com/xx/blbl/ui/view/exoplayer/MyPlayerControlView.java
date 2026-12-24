@@ -550,7 +550,7 @@ public class MyPlayerControlView extends PlayerControlView {
     }
 
     public void showSettingButton(boolean show) {
-        visible(R.id.exo_settings, show);
+        visible(R.id.exo_settings, false);
     }
 
     public MyPlayerControlViewLayoutManager getAppLayoutManager() {

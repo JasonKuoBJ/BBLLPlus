@@ -397,6 +397,8 @@
     <string name="series_already_open">选中的内容和当前页面是同一个</string>
     <string name="setting">设置</string>
     <string name="show_bottom_progress_bar">显示底部常驻进度条</string>
+    <string name="show_top_right_clock">播放时右上角显示时间</string>
+    <string name="press_back_again_exit_player">再按一次返回键退出播放</string>
     <string name="show_debug">显示视频调试信息</string>
     <string name="show_dm_switch">显示弹幕开关按钮</string>
     <string name="show_next_previous">显示上下集切换按钮</string>

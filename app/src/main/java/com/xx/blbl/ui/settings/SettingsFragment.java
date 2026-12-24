@@ -192,7 +192,7 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
         SettingModel settingModel17 = new SettingModel(strN19, "关");
         String strN20 = stringResource(R.string.show_bottom_progress_bar);
         kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(strN20, "getString(...)");
-        SettingModel settingModel18 = new SettingModel(strN20, "关");
+        SettingModel settingModel18 = new SettingModel(strN20, "开");
         String strN21 = stringResource(R.string.simple_key_press);
         kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(strN21, "getString(...)");
         SettingModel settingModel19 = new SettingModel(strN21, "关");
@@ -207,6 +207,8 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
         SettingModel settingModel22 = new SettingModel(strN24, "关");
         String strN25 = stringResource(R.string.ff_seek_second);
         kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(strN25, "getString(...)");
+        String strClock = stringResource(R.string.show_top_right_clock);
+        kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(strClock, "getString(...)");
         this.f9550S0 =
                 java.util.Arrays.asList(
                         settingModel7,
@@ -225,7 +227,8 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
                         settingModel20,
                         settingModel21,
                         settingModel22,
-                        new SettingModel(strN25, "10s"));
+                        new SettingModel(strN25, "10s"),
+                        new SettingModel(strClock, "开"));
         String strN26 = stringResource(R.string.dm_switch);
         kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(strN26, "getString(...)");
         SettingModel settingModel23 = new SettingModel(strN26, "开");

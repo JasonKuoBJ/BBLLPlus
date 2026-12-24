@@ -78,7 +78,8 @@ public final class PlaybackCoordinator {
     public List e;
     public int f12290e0;
     public List f12291f;
-    public boolean f12292f0;
+    public boolean f12292f0 = true;
+    public boolean showTopRightClock = true;
     public boolean f12293g0;
     public int f12294h0;
     public boolean f12295i0;
@@ -250,7 +251,8 @@ public final class PlaybackCoordinator {
         this.o0 = preferences.getBoolean("showFfRe", false);
         this.f12302p0 = preferences.getBoolean("showNextPrevious", false);
         this.f12271O = preferences.getFloat("defaultPlaySpeed", 1.0f);
-        this.f12292f0 = preferences.getBoolean("showBottomProgressBar", false);
+        this.f12292f0 = preferences.getBoolean("showBottomProgressBar", true);
+        this.showTopRightClock = preferences.getBoolean("showTopRightClock", true);
         this.f12293g0 = preferences.getBoolean("showDmSwitch", false);
         this.f12294h0 = preferences.getInt("dmFilterWeight", 12);
         this.f12295i0 = preferences.getBoolean("allowVipColorfulDm", false);

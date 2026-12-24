@@ -882,13 +882,18 @@ public class MyPlayerView extends FrameLayout {
             }
             if (event.getKeyCode() == 22) {
                 secondDoubleTap(
-                        (this.rootView.getWidth() / 4.0f) * 3, this.rootView.getHeight() / 2.0f);
+                        (this.rootView.getWidth() / 4.0f) * 3,
+                        this.rootView.getHeight() / 2.0f,
+                        event.getRepeatCount());
                 return true;
             }
             if (event.getKeyCode() != 21) {
                 return false;
             }
-            secondDoubleTap(this.rootView.getWidth() / 4.0f, this.rootView.getHeight() / 2.0f);
+            secondDoubleTap(
+                    this.rootView.getWidth() / 4.0f,
+                    this.rootView.getHeight() / 2.0f,
+                    event.getRepeatCount());
             return true;
         }
 
@@ -953,9 +958,13 @@ public class MyPlayerView extends FrameLayout {
         }
 
         public final void secondDoubleTap(float f7, float f8) {
+            secondDoubleTap(f7, f8, 0);
+        }
+
+        public final void secondDoubleTap(float f7, float f8, int repeatCount) {
             YouTubeOverlay aVar = this.controls;
             if (aVar != null) {
-                ((YouTubeOverlay) aVar).n(f7, f8);
+                ((YouTubeOverlay) aVar).n(f7, f8, repeatCount);
             }
         }
 

@@ -99,6 +99,7 @@ public final class PlaybackFragment extends Fragment
     private int liveStreamIndex;
     private long lastProgressSaveAt;
     private long lastResumedCid;
+    private long lastBackPressAt;
     private boolean restartedFromBeginning;
     private boolean resumedFromProgress;
     public final Player.Listener playerListener =
@@ -113,7 +114,11 @@ public final class PlaybackFragment extends Fragment
                         PlaybackFragment.this.playerView.seekDmTo(
                                 PlaybackFragment.this.player.getCurrentPosition());
                     } else PlaybackFragment.this.playerView.pauseDm();
-                    if (f9701t0 != null) f9701t0.setVisibility(playing ? View.GONE : View.VISIBLE);
+                    if (f9701t0 != null)
+                        f9701t0.setVisibility(
+                                (PlaybackFragment.this.coordinator.showTopRightClock || !playing)
+                                        ? View.VISIBLE
+                                        : View.GONE);
                     c0(playing ? 3 : 2);
                 }
 
@@ -219,9 +224,10 @@ public final class PlaybackFragment extends Fragment
         f9705x0 = view.findViewById(R.id.view_related);
         f9704w0 = view.findViewById(R.id.recyclerViewRelated);
         f9706y0 = new RelatedVideosAdapter();
+        f9706y0.matchParentWidth = true;
         if (f9704w0 != null) {
             f9704w0.setLayoutManager(
-                    new GridLayoutManager(requireContext(), 1, RecyclerView.HORIZONTAL, false));
+                    new com.xx.blbl.ui.view.WrapContentGirdLayoutManager(requireContext(), 4));
             f9704w0.setAdapter(f9706y0);
         }
         f9707z0 = view.findViewById(R.id.view_next);
@@ -281,7 +287,11 @@ public final class PlaybackFragment extends Fragment
                                         this.coordinator.f12292f0 && visibility != View.VISIBLE
                                                 ? View.VISIBLE
                                                 : View.GONE);
-                            if (f9701t0 != null) f9701t0.setVisibility(visibility);
+                            if (f9701t0 != null)
+                                f9701t0.setVisibility(
+                                        this.coordinator.showTopRightClock
+                                                ? View.VISIBLE
+                                                : visibility);
                         });
         f9706y0.f10351b =
                 (clicked, position) -> {
@@ -318,6 +328,9 @@ public final class PlaybackFragment extends Fragment
         f9691C0.setVisibility(this.coordinator.f12300n0 ? View.VISIBLE : View.GONE);
         E0.setTextSize(0, this.coordinator.f12305s0);
         f9702u0.setVisibility(this.coordinator.f12292f0 ? View.VISIBLE : View.GONE);
+        if (f9701t0 != null)
+            f9701t0.setVisibility(
+                    this.coordinator.showTopRightClock ? View.VISIBLE : View.GONE);
         this.coordinator.loadVideoDetails();
     }
 
@@ -705,7 +718,9 @@ public final class PlaybackFragment extends Fragment
         if (streams != null && !streams.isEmpty()) start(source(streams.get(0).getUrl()), 0);
         view.initDmPlayer();
         if (this.player != null && this.player.isPlaying()) view.startDm();
-        f9701t0.setVisibility(View.GONE);
+        if (f9701t0 != null)
+            f9701t0.setVisibility(
+                    this.coordinator.showTopRightClock ? View.VISIBLE : View.GONE);
         requestLiveChat();
     }
 
@@ -739,11 +754,27 @@ public final class PlaybackFragment extends Fragment
         if (verificationDialog != null && verificationDialog.isShowing()) return false;
         if (f9705x0 != null && f9705x0.getVisibility() == View.VISIBLE) {
             if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_UP) {
-                if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
-                        && event.getRepeatCount() == 0) {
-                    l0(false);
+                boolean onTopRow = true;
+                if (f9704w0 != null) {
+                    View focused = f9704w0.findFocus();
+                    if (focused != null) {
+                        View itemView = f9704w0.findContainingItemView(focused);
+                        int pos =
+                                itemView != null
+                                        ? f9704w0.getChildAdapterPosition(itemView)
+                                        : RecyclerView.NO_POSITION;
+                        if (pos >= 4) {
+                            onTopRow = false;
+                        }
+                    }
                 }
-                return true;
+                if (onTopRow) {
+                    if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                            && event.getRepeatCount() == 0) {
+                        l0(false);
+                    }
+                    return true;
+                }
             }
             return false;
         }
@@ -803,20 +834,30 @@ public final class PlaybackFragment extends Fragment
             return false;
         }
         if (this.playerView != null && this.playerView.dismissSettingsOnBack()) {
+            lastBackPressAt = 0L;
             this.playerView.requestFocus();
             return true;
         }
         if (f9705x0 != null && f9705x0.getVisibility() == View.VISIBLE) {
+            lastBackPressAt = 0L;
             l0(false);
             return true;
         }
         if (this.playerView != null
                 && (this.playerView.isControllerFullyVisible()
                         || this.playerView.isControllerVisible())) {
+            lastBackPressAt = 0L;
             this.playerView.hideController();
             this.playerView.requestFocus();
             return true;
         }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastBackPressAt > 2000L) {
+            lastBackPressAt = now;
+            toast(n(R.string.press_back_again_exit_player));
+            return true;
+        }
+        lastBackPressAt = 0L;
         a0();
         return false;
     }

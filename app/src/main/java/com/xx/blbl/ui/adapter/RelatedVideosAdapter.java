@@ -20,6 +20,7 @@ public final class RelatedVideosAdapter extends Adapter {
     public ItemClickCallback f10351b;
     public final ArrayList f10350a = new ArrayList();
     public boolean f10352c = true;
+    public boolean matchParentWidth;
     public final ItemRouterT d = new ItemRouterT(this, 27);
 
     @Override
@@ -45,6 +46,10 @@ public final class RelatedVideosAdapter extends Adapter {
         boolean z7 = this.f10352c;
         ItemRouterT onItemClick = this.d;
         Intrinsics.checkNotNullParameter(onItemClick, "onItemClick");
-        return new RelatedVideoCardViewHolder(viewE, z7, onItemClick);
+        RelatedVideoCardViewHolder holder = new RelatedVideoCardViewHolder(viewE, z7, onItemClick);
+        if (this.matchParentWidth && holder.itemView.getLayoutParams() != null) {
+            holder.itemView.getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
+        }
+        return holder;
     }
 }

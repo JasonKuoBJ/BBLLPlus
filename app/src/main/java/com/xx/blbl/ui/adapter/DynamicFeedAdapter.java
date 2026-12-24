@@ -76,15 +76,39 @@ public final class DynamicFeedAdapter extends Adapter {
     public void b(List list) {
         Intrinsics.checkNotNullParameter(list, "list");
         ArrayList arrayList = this.f10342b;
-        int size = arrayList.size();
         arrayList.clear();
-        notifyItemRangeRemoved(0, size);
         FollowingProfileModelWrapper followingProfileModelWrapper =
                 new FollowingProfileModelWrapper();
         followingProfileModelWrapper.setDefaultItem(1);
         arrayList.add(followingProfileModelWrapper);
         arrayList.addAll(list);
-        notifyItemRangeChanged(0, arrayList.size());
+        notifyDataSetChanged();
+    }
+
+    public void setFilteredList(List list, String selectedUid) {
+        ArrayList arrayList = this.f10342b;
+        arrayList.clear();
+        FollowingProfileModelWrapper allItem = new FollowingProfileModelWrapper();
+        allItem.setDefaultItem(1);
+        arrayList.add(allItem);
+        if (list != null) {
+            arrayList.addAll(list);
+        }
+        int nextSelected = 0;
+        if (selectedUid != null && !selectedUid.isEmpty()) {
+            for (int i = 1; i < arrayList.size(); i++) {
+                FollowingProfileModelWrapper item =
+                        (FollowingProfileModelWrapper) arrayList.get(i);
+                if (item.getUser_profile() != null
+                        && item.getUser_profile().getInfo() != null
+                        && selectedUid.equals(item.getUser_profile().getInfo().getUid())) {
+                    nextSelected = i;
+                    break;
+                }
+            }
+        }
+        this.f10343c = nextSelected;
+        notifyDataSetChanged();
     }
 
     @Override

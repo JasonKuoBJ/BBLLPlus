@@ -443,7 +443,7 @@ public final /* synthetic */ class PreferenceChoiceHandler
                 SettingsFragment.j0(kVar28, 1, 15, strArr28[i4]);
                 dialogInterface.dismiss();
                 break;
-            default:
+            case 28:
                 String[] strArr29 = this.f9535c;
                 SettingsFragment kVar29 = this.f9534b;
                 AppController.f9455a
@@ -453,6 +453,18 @@ public final /* synthetic */ class PreferenceChoiceHandler
                         .putInt("ffSeekSecond", Integer.parseInt(strArr29[i4]))
                         .apply();
                 SettingsFragment.j0(kVar29, 1, 16, strArr29[i4] + 's');
+                dialogInterface.dismiss();
+                break;
+            default:
+                SettingsFragment kVar30 = this.f9534b;
+                String[] strArr30 = this.f9535c;
+                AppController.f9455a
+                        .application()
+                        .getSharedPreferences("BLBL", 0)
+                        .edit()
+                        .putBoolean("showTopRightClock", i4 == 0)
+                        .apply();
+                SettingsFragment.j0(kVar30, 1, 17, strArr30[i4]);
                 dialogInterface.dismiss();
                 break;
         }

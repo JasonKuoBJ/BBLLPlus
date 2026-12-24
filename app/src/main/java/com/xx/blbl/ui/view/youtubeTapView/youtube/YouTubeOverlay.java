@@ -30,19 +30,12 @@ public final class YouTubeOverlay extends ConstraintLayout {
     public int f9796R;
     public int f9797S;
     private long pendingSeekTargetMs = -1L;
-    private int consecutiveSeekCount;
 
-    private int progressiveSeekSeconds() {
-        switch (consecutiveSeekCount) {
-            case 0:
-                return 5;
-            case 1:
-                return 10;
-            case 2:
-                return 15;
-            default:
-                return 30;
+    private int seekStepSeconds(int repeatCount) {
+        if (repeatCount <= 0) {
+            return 5;
         }
+        return Math.min(30, 5 + repeatCount * 2);
     }
 
     public YouTubeOverlay(Context context, AttributeSet attributeSet) {
@@ -127,7 +120,6 @@ public final class YouTubeOverlay extends ConstraintLayout {
         circleClipTapView.setPerformAtEnd(
                 () -> {
                     pendingSeekTargetMs = -1L;
-                    consecutiveSeekCount = 0;
                     if (f9795Q != null) f9795Q.onAnimationEnd();
                     f9791L.setVisibility(INVISIBLE);
                     f9791L.setSeconds(0);
@@ -222,6 +214,10 @@ public final class YouTubeOverlay extends ConstraintLayout {
     }
 
     public final void n(float f7, float f8) {
+        n(f7, f8, 0);
+    }
+
+    public final void n(float f7, float f8, int repeatCount) {
         View myPlayerView;
         Boolean boolShouldForward;
         Player g3 = this.f9794P;
@@ -257,15 +253,13 @@ public final class YouTubeOverlay extends ConstraintLayout {
         long duration = g3.getDuration();
         long basePos = pendingSeekTargetMs >= 0L ? pendingSeekTargetMs : Math.max(0L, g3.getCurrentPosition());
         long targetMs = basePos;
+        int stepSeconds = seekStepSeconds(repeatCount);
         if (zA) {
             if (secondsView.f9825a0) {
                 m(false);
                 secondsView.setForward(false);
                 secondsView.setSeconds(0);
-                consecutiveSeekCount = 0;
             }
-            int stepSeconds = progressiveSeekSeconds();
-            consecutiveSeekCount++;
             circleClipTapView.a(
                     () -> {
                         M.c(f7, f8);
@@ -281,10 +275,7 @@ public final class YouTubeOverlay extends ConstraintLayout {
                 m(true);
                 secondsView.setForward(true);
                 secondsView.setSeconds(0);
-                consecutiveSeekCount = 0;
             }
-            int stepSeconds = progressiveSeekSeconds();
-            consecutiveSeekCount++;
             circleClipTapView.a(
                     () -> {
                         M.c(f7, f8);

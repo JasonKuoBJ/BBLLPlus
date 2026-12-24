@@ -83,15 +83,15 @@ final class SettingsSnapshot {
                 set(page.f9550S0, 6, item.getShowName());
         set(page.f9550S0, 7, bool(prefs.getInt("showSubtitle", 0) == 1));
         set(page.f9550S0, 8, String.valueOf(prefs.getInt("subtitleTextSize", 45)));
-        String[] playerBooleans = {
-            "showDebug", "showVideoDetail", "showBottomProgressBar", "simpleKeyPress"
-        };
-        for (int index = 0; index < playerBooleans.length; index++)
-            set(page.f9550S0, index + 9, bool(prefs.getBoolean(playerBooleans[index], false)));
+        set(page.f9550S0, 9, bool(prefs.getBoolean("showDebug", false)));
+        set(page.f9550S0, 10, bool(prefs.getBoolean("showVideoDetail", false)));
+        set(page.f9550S0, 11, bool(prefs.getBoolean("showBottomProgressBar", true)));
+        set(page.f9550S0, 12, bool(prefs.getBoolean("simpleKeyPress", false)));
         set(page.f9550S0, 13, String.valueOf(prefs.getInt("giveCoinNumber", 2)));
         set(page.f9550S0, 14, bool(prefs.getBoolean("showNextPrevious", false)));
         set(page.f9550S0, 15, bool(prefs.getBoolean("showDmSwitch", false)));
         set(page.f9550S0, 16, prefs.getInt("ffSeekSecond", 10) + "s");
+        set(page.f9550S0, 17, bool(prefs.getBoolean("showTopRightClock", true)));
         set(page.T0, 0, bool(prefs.getInt("dmSwitch", 1) == 1));
         set(page.T0, 1, String.format(Locale.CHINA, "%.2f", prefs.getFloat("dmAlpha", 1.0f)));
         set(page.T0, 2, String.valueOf(prefs.getInt("dmTextSize", 45)));

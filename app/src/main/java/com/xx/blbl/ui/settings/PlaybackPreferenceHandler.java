@@ -319,6 +319,14 @@ public final class PlaybackPreferenceHandler implements NetResultCallback, ItemC
                         kVar19.setItems(strArr17, new PreferenceChoiceHandler(strArr17, kVar2, 28));
                         kVar19.show();
                         return;
+                    case 17:
+                        String[] strArr18 = {"开", "关"};
+                        TvSettingsDialog.Builder kVar20 =
+                                new TvSettingsDialog.Builder(view.getContext(), view);
+                        kVar20.setTitle(R.string.show_top_right_clock);
+                        kVar20.setItems(strArr18, new PreferenceChoiceHandler(kVar2, strArr18, 29));
+                        kVar20.show();
+                        return;
                     default:
                         return;
                 }
