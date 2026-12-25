@@ -88,7 +88,7 @@ public final class PlaybackFragment extends Fragment
     public final Handler playbackHandler = new Handler(Looper.getMainLooper());
     public final Runnable progressTicker = this::tick;
     private boolean destroyed, terminalHandled, resumeWhenShown, started, pendingPlayback;
-    private boolean playbackEverStarted, manualAudioSelection;
+    private boolean playbackEverStarted, manualAudioSelection, resumeAfterRelated;
     private long liveChatGeneration;
     private List<DanmakuItemData> pendingDmData;
     private boolean pendingDmReset;
@@ -341,6 +341,7 @@ public final class PlaybackFragment extends Fragment
                 (clicked, position) -> {
                     List<VideoModel> related = this.coordinator.f12272P;
                     if (related != null && position >= 0 && position < related.size()) {
+                        resumeAfterRelated = false;
                         a0();
                         this.coordinator.video = related.get(position);
                         this.coordinator.loadVideoDetails();
@@ -1118,6 +1119,13 @@ public final class PlaybackFragment extends Fragment
                 || (show
                         && (this.coordinator.f12272P == null
                                 || this.coordinator.f12272P.isEmpty()))) return;
+        if (show) {
+            resumeAfterRelated = this.player != null && this.player.getPlayWhenReady();
+            if (this.player != null) this.player.pause();
+        } else if (resumeAfterRelated) {
+            resumeAfterRelated = false;
+            if (this.player != null && !isHidden()) this.player.play();
+        }
         f9705x0.setVisibility(show ? View.VISIBLE : View.GONE);
         f9705x0.startAnimation(
                 AnimationUtils.loadAnimation(
@@ -1301,7 +1309,11 @@ public final class PlaybackFragment extends Fragment
         PlaybackCoordinator state = this.coordinator;
         List<?> entries = state.episodeChoices();
         if (entries != null && entries.size() > 1) {
-            showCoverEpisodeDialog(entries);
+            List<?> alternate =
+                    entries.get(0) instanceof VideoPvModel
+                            ? state.collectionEpisodes()
+                            : Collections.emptyList();
+            showCoverEpisodeDialog(entries, alternate, true, false);
             return;
         }
         if (state.f12272P != null && !state.f12272P.isEmpty()) {
@@ -1309,11 +1321,12 @@ public final class PlaybackFragment extends Fragment
             return;
         }
         if (entries != null && !entries.isEmpty()) {
-            showCoverEpisodeDialog(entries);
+            showCoverEpisodeDialog(entries, Collections.emptyList(), true, false);
         }
     }
 
-    private void showCoverEpisodeDialog(List<?> entries) {
+    private void showCoverEpisodeDialog(
+            List<?> entries, List<?> alternate, boolean fromFinish, boolean resumeOnDismiss) {
         if (!q() || getContext() == null || entries == null || entries.isEmpty()) return;
         PlaybackCoordinator state = this.coordinator;
         AppCompatDialog dialog = new AppCompatDialog(requireContext(), R.style.DialogTheme);
@@ -1326,24 +1339,98 @@ public final class PlaybackFragment extends Fragment
         int padV = getResources().getDimensionPixelSize(R.dimen.px30);
         root.setPadding(padH, padV, padH, padV);
 
+        LinearLayout headerRow = new LinearLayout(requireContext());
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        headerRow.setPadding(12, 0, 12, 20);
+
         TextView header = new TextView(requireContext());
-        String titleText =
-                state.d != null && !TextUtils.isEmpty(state.d.getTitle())
-                        ? "播放完毕 · 选集：" + state.d.getTitle()
-                        : state.video != null && !TextUtils.isEmpty(state.video.getTitle())
-                                ? "播放完毕 · 选集：" + state.video.getTitle()
-                                : "播放完毕 · 选集列表";
-        header.setText(titleText);
         header.setTextColor(0xFFFFFFFF);
         header.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 32);
         header.setSingleLine(true);
         header.setEllipsize(TextUtils.TruncateAt.END);
-        header.setPadding(12, 0, 12, 20);
-        root.addView(header);
+        headerRow.addView(header, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView toggle = new TextView(requireContext());
+        toggle.setTextColor(0xFFFB7299);
+        toggle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 26);
+        toggle.setBackgroundResource(R.drawable.tv_player_button);
+        toggle.setPadding(24, 12, 24, 12);
+        toggle.setFocusable(true);
+        toggle.setClickable(true);
+        headerRow.addView(
+                toggle,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(headerRow);
 
         RecyclerView grid = new RecyclerView(requireContext());
         grid.setLayoutManager(
                 new com.xx.blbl.ui.view.WrapContentGirdLayoutManager(requireContext(), 4));
+        LinearLayout.LayoutParams gridParams =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        root.addView(grid, gridParams);
+
+        final boolean[] pickedEpisode = {false};
+        if (resumeOnDismiss) {
+            dialog.setOnDismissListener(
+                    ignored -> {
+                        if (!pickedEpisode[0] && this.player != null) {
+                            if (!isHidden()) this.player.play();
+                            else resumeWhenShown = true;
+                        }
+                    });
+        }
+
+        dialog.setContentView(root);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+        dialog.show();
+        bindCoverEpisodeGrid(
+                dialog, header, toggle, grid, entries, alternate, fromFinish, pickedEpisode);
+    }
+
+    private void bindCoverEpisodeGrid(
+            AppCompatDialog dialog,
+            TextView header,
+            TextView toggle,
+            RecyclerView grid,
+            List<?> entries,
+            List<?> alternate,
+            boolean fromFinish,
+            boolean[] pickedEpisode) {
+        PlaybackCoordinator state = this.coordinator;
+        boolean isCollection = !entries.isEmpty() && entries.get(0) instanceof UgcEpisodeModel;
+        String baseTitle =
+                isCollection && state.d != null && !TextUtils.isEmpty(state.d.getTitle())
+                        ? state.d.getTitle()
+                        : (state.video != null && !TextUtils.isEmpty(state.video.getTitle())
+                                ? state.video.getTitle()
+                                : "选集列表");
+        header.setText((fromFinish ? "播放完毕 · 选集：" : "选集：") + baseTitle);
+
+        if (alternate != null && !alternate.isEmpty()) {
+            toggle.setVisibility(View.VISIBLE);
+            toggle.setText(
+                    isCollection ? R.string.choose_video_part : R.string.choose_collection_video);
+            toggle.setOnClickListener(
+                    v ->
+                            bindCoverEpisodeGrid(
+                                    dialog,
+                                    header,
+                                    toggle,
+                                    grid,
+                                    alternate,
+                                    entries,
+                                    fromFinish,
+                                    pickedEpisode));
+        } else {
+            toggle.setVisibility(View.GONE);
+        }
+
         int current = state.currentEpisodeIndex(entries);
         String fallbackCover =
                 state.video != null && !TextUtils.isEmpty(state.video.getPic())
@@ -1385,12 +1472,19 @@ public final class PlaybackFragment extends Fragment
                             UgcEpisodeModel ep = (UgcEpisodeModel) entry;
                             if (ep.getArc() != null && !TextUtils.isEmpty(ep.getArc().getPic()))
                                 coverUrl = ep.getArc().getPic();
-                            label = (position + 1) + "、" + (ep.getTitle() == null ? "" : ep.getTitle());
+                            label =
+                                    (position + 1)
+                                            + "、"
+                                            + (ep.getTitle() == null ? "" : ep.getTitle());
                         } else if (entry instanceof VideoPvModel) {
                             VideoPvModel part = (VideoPvModel) entry;
                             if (!TextUtils.isEmpty(part.getFirst_frame()))
                                 coverUrl = part.getFirst_frame();
-                            label = "P" + (position + 1) + " " + (part.getPart() == null ? "" : part.getPart());
+                            label =
+                                    "P"
+                                            + (position + 1)
+                                            + " "
+                                            + (part.getPart() == null ? "" : part.getPart());
                         }
                         title.setText(label);
                         if (!TextUtils.isEmpty(coverUrl)) {
@@ -1399,9 +1493,9 @@ public final class PlaybackFragment extends Fragment
                             cover.setImageResource(R.mipmap.default_video);
                         }
                         if (position == current) {
-                            badge.setText("刚看完");
+                            badge.setText(fromFinish ? "刚看完" : "当前播放");
                             badge.setVisibility(View.VISIBLE);
-                        } else if (position == current + 1) {
+                        } else if (fromFinish && position == current + 1) {
                             badge.setText("下一集");
                             badge.setVisibility(View.VISIBLE);
                         } else {
@@ -1409,24 +1503,16 @@ public final class PlaybackFragment extends Fragment
                         }
                         holder.itemView.setOnClickListener(
                                 v -> {
+                                    pickedEpisode[0] = true;
                                     dialog.dismiss();
                                     state.playEpisode(entry);
                                 });
                     }
                 });
-
-        LinearLayout.LayoutParams gridParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        root.addView(grid, gridParams);
-        dialog.setContentView(root);
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        }
-        dialog.show();
-        int focusPos = current >= 0 ? Math.min(current + 1, entries.size() - 1) : 0;
+        int focusPos =
+                current >= 0
+                        ? (fromFinish ? Math.min(current + 1, entries.size() - 1) : current)
+                        : 0;
         RecyclerFocus.request(grid, focusPos);
     }
 
@@ -1437,20 +1523,11 @@ public final class PlaybackFragment extends Fragment
         if (entries.isEmpty()) return;
         boolean resume = this.player != null && this.player.getPlayWhenReady();
         if (this.player != null) this.player.pause();
-        AppCompatDialog dialog = new AppCompatDialog(requireContext(), R.style.DialogTheme);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        View content =
-                LayoutInflater.from(dialog.getContext())
-                        .inflate(R.layout.dialog_choose_episode, null);
-        dialog.setContentView(content);
-        RecyclerView recycler = content.findViewById(R.id.recyclerView);
-        recycler.setLayoutManager(new GridLayoutManager(requireContext(), 2));
-        List<?> alternate = entries.get(0) instanceof VideoPvModel
-                ? state.collectionEpisodes()
-                : Collections.emptyList();
-        resumeAfterDialog(dialog, resume);
-        dialog.show();
-        bindEpisodeChoices(dialog, content, entries, alternate);
+        List<?> alternate =
+                entries.get(0) instanceof VideoPvModel
+                        ? state.collectionEpisodes()
+                        : Collections.emptyList();
+        showCoverEpisodeDialog(entries, alternate, false, resume);
     }
 
     private void bindEpisodeChoices(

@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.153 更新内容](#v02153-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.154 更新内容](#v02154-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,13 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.154 更新内容
+
+- **播放底栏按方向下键收起**：播放状态下按方向下键唤出底栏后，再次按方向下键可直接隐藏底栏（暂停状态保持常驻）。
+- **按钮文案更清晰**：将播放底栏中的「更多」按钮名称改为「**点赞投币收藏**」。
+- **选集菜单升级为带封面网格**：手动点击选集按钮唤出的选集列表同样以 4 列带封面网格呈现，支持分 P / 合集切换，并标记「当前播放」。
+- **唤出相关视频自动暂停**：打开「更多视频」推荐列表时自动暂停当前视频，未切换视频直接收起后自动恢复播放。
 
 ## v0.2.153 更新内容
 

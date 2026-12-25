@@ -99,6 +99,17 @@ final class PlayerFocusNavigator {
                 lastAction = buttons.get(next);
                 lastAction.requestFocus();
             }
+        } else if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
+            androidx.media3.common.Player player = controls.getPlayer();
+            boolean playing =
+                    player != null
+                            && player.getPlayWhenReady()
+                            && player.getPlaybackState() != androidx.media3.common.Player.STATE_IDLE
+                            && player.getPlaybackState()
+                                    != androidx.media3.common.Player.STATE_ENDED;
+            if (playing) {
+                hideController();
+            }
         }
         return true;
     }

@@ -401,6 +401,7 @@
     <string name="player_setting_bottom_progress">底部常驻进度条</string>
     <string name="player_setting_top_right_clock">右上角显示时间</string>
     <string name="player_setting_after_finish">播放完毕后</string>
+    <string name="like_coin_favorite">点赞投币收藏</string>
     <string name="press_back_again_exit_player">再按一次返回键退出播放</string>
     <string name="show_debug">显示视频调试信息</string>
     <string name="show_dm_switch">显示弹幕开关按钮</string>
