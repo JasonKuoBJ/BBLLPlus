@@ -68,6 +68,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
     private VideoCodecEnum currentVideoCodec = VideoCodecEnum.HEVC;
     private VideoQuality currentVideoQuality;
     private boolean dmAllowBottom, dmAllowTop, dmEnable = true, premiumMember, showing;
+    private boolean showBottomProgressBar = true, showTopRightClock = true;
     private int dmSpeedParam = 4, dmTextScaleParam = 40, screenPartParam = 1, menuLevel = 1;
     private final ArrayList<PlayerSettingModel> mainSettingList = new ArrayList<>();
     private final ArrayList<PlayerSettingModel> dmSettingList = new ArrayList<>();
@@ -144,6 +145,18 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                         R.drawable.icon_screen_ratio,
                         0));
         mainSettingList.add(row(R.string.dm_setting, "", R.drawable.icon_dm_enable, 0));
+        mainSettingList.add(
+                row(
+                        R.string.player_setting_bottom_progress,
+                        "开",
+                        R.drawable.icon_bottom_progress,
+                        3));
+        mainSettingList.add(
+                row(
+                        R.string.player_setting_top_right_clock,
+                        "开",
+                        R.drawable.icon_clock,
+                        3));
         dmSettingList.add(row(R.string.dm_setting, "", 0, 1));
         for (int title :
                 new int[] {
@@ -164,6 +177,8 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         setDmSpeedParam(prefs.getInt("dmSpeed", 4));
         setDmAllowTop(prefs.getBoolean("dmAllowTop", false));
         setDmAllowBottom(prefs.getBoolean("dmAllowBottom", false));
+        setShowBottomProgressBar(prefs.getBoolean("showBottomProgressBar", true));
+        setShowTopRightClock(prefs.getBoolean("showTopRightClock", true));
         render(mainPage());
     }
 
@@ -201,6 +216,28 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                             break;
                         case 7:
                             showDmSetting();
+                            break;
+                        case 8:
+                            toggle(
+                                    R.string.player_setting_bottom_progress,
+                                    showBottomProgressBar,
+                                    value -> {
+                                        setShowBottomProgressBar(value);
+                                        if (onPlayerSettingInnerChange != null)
+                                            onPlayerSettingInnerChange
+                                                    .onShowBottomProgressBarChange(value);
+                                    });
+                            break;
+                        case 9:
+                            toggle(
+                                    R.string.player_setting_top_right_clock,
+                                    showTopRightClock,
+                                    value -> {
+                                        setShowTopRightClock(value);
+                                        if (onPlayerSettingInnerChange != null)
+                                            onPlayerSettingInnerChange
+                                                    .onShowTopRightClockChange(value);
+                                    });
                             break;
                     }
                 },
@@ -508,6 +545,9 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             }
             setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
             setVisibility(VISIBLE);
+            SharedPreferences prefs = getContext().getSharedPreferences("BLBL", 0);
+            setShowBottomProgressBar(prefs.getBoolean("showBottomProgressBar", true));
+            setShowTopRightClock(prefs.getBoolean("showTopRightClock", true));
             parents.clear();
             render(mainPage());
             animate().setDuration(180)
@@ -707,6 +747,34 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             return;
         }
         gVar.updateValue(1, videoQuality.getShowName());
+    }
+
+    public final boolean getShowBottomProgressBar() {
+        return this.showBottomProgressBar;
+    }
+
+    public final boolean getShowTopRightClock() {
+        return this.showTopRightClock;
+    }
+
+    public final void setShowBottomProgressBar(boolean enabled) {
+        this.showBottomProgressBar = enabled;
+        if (this.mainSettingList.size() > 8) {
+            this.mainSettingList.get(8).setShowValue(enabled ? "开" : "关");
+            if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
+                this.mainAdapter.updateValue(8, enabled ? "开" : "关");
+            }
+        }
+    }
+
+    public final void setShowTopRightClock(boolean enabled) {
+        this.showTopRightClock = enabled;
+        if (this.mainSettingList.size() > 9) {
+            this.mainSettingList.get(9).setShowValue(enabled ? "开" : "关");
+            if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
+                this.mainAdapter.updateValue(9, enabled ? "开" : "关");
+            }
+        }
     }
 
     public final void setDmAllowBottom(boolean z7) {

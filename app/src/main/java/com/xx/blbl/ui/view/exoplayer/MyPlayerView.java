@@ -48,6 +48,12 @@ public class MyPlayerView extends FrameLayout {
         void onVisibilityChanged(int visibility);
     }
 
+    public interface OnDisplayOptionChange {
+        void onBottomProgressBarChange(boolean enabled);
+
+        void onTopRightClockChange(boolean enabled);
+    }
+
     private final PlayerView videoView;
     private final MyPlayerControlView controller;
     private final MyPlayerSettingView settingView;
@@ -65,6 +71,7 @@ public class MyPlayerView extends FrameLayout {
     private int controllerShowTimeoutMs = 3000;
     private View customVideoSurface;
     private ControllerVisibilityListener visibilityListener;
+    private OnDisplayOptionChange displayOptionChange;
     private MyPlayerControlView.VisibilityListener legacyVisibilityListener;
     private final DoubleTapGestureListener gestureListener;
     private final GestureDetector gestureDetector;
@@ -261,6 +268,26 @@ public class MyPlayerView extends FrameLayout {
                         persistInt("dmTextSize", size);
                         applyConfig();
                     }
+
+                    public void onShowBottomProgressBarChange(boolean enabled) {
+                        getContext()
+                                .getSharedPreferences("BLBL", 0)
+                                .edit()
+                                .putBoolean("showBottomProgressBar", enabled)
+                                .apply();
+                        if (displayOptionChange != null)
+                            displayOptionChange.onBottomProgressBarChange(enabled);
+                    }
+
+                    public void onShowTopRightClockChange(boolean enabled) {
+                        getContext()
+                                .getSharedPreferences("BLBL", 0)
+                                .edit()
+                                .putBoolean("showTopRightClock", enabled)
+                                .apply();
+                        if (displayOptionChange != null)
+                            displayOptionChange.onTopRightClockChange(enabled);
+                    }
                 });
         setupDmConfig();
         updateContentDescription();
@@ -384,6 +411,7 @@ public class MyPlayerView extends FrameLayout {
         tapOverlay.M.f9799G = true;
         if (tapOverlay.M.f9811z != null) tapOverlay.M.f9811z.cancel();
         controller.clearVideoSettingChangeListener();
+        displayOptionChange = null;
         tapOverlay.setDoubleTapListener(null);
         tapOverlay.setPlayer(null);
         if (player != null) player.removeListener(playerListener);
@@ -692,6 +720,10 @@ public class MyPlayerView extends FrameLayout {
 
     public void setOnPlayerSettingChange(OnPlayerSettingChange listener) {
         settingView.setOnPlayerSettingChange(listener);
+    }
+
+    public void setOnDisplayOptionChange(OnDisplayOptionChange listener) {
+        displayOptionChange = listener;
     }
 
     public void setOnVideoSettingChangeListener(OnVideoSettingChangeListener listener) {

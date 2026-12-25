@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.150 更新内容](#v02150-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.151 更新内容](#v02151-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,11 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.151 更新内容
+
+- **播放页右侧设置菜单新增开关**：在播放页面按菜单键呼出的右侧设置面板中新增「底部常驻进度条」与「右上角显示时间」两个开关，支持播放中实时切换生效并与全局设置同步保存。
+- **扩大「更多视频」多行网格显示区域**：将推荐视频面板扩展为全屏半透明遮罩层，完整展示至少两行视频（1080P 下可完整显示两行并露出第三行提示继续下滑），同时调整顶部边距避免与右上角时钟重叠。
 
 ## v0.2.150 更新内容
 

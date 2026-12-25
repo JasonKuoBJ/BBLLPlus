@@ -116,7 +116,7 @@ public final class PlaybackFragment extends Fragment
                     } else PlaybackFragment.this.playerView.pauseDm();
                     if (f9701t0 != null)
                         f9701t0.setVisibility(
-                                (PlaybackFragment.this.coordinator.showTopRightClock || !playing)
+                                PlaybackFragment.this.coordinator.showTopRightClock
                                         ? View.VISIBLE
                                         : View.GONE);
                     c0(playing ? 3 : 2);
@@ -266,6 +266,44 @@ public final class PlaybackFragment extends Fragment
                         closeSettings();
                     }
                 });
+        this.playerView.setOnDisplayOptionChange(
+                new MyPlayerView.OnDisplayOptionChange() {
+                    @Override
+                    public void onBottomProgressBarChange(boolean enabled) {
+                        if (PlaybackFragment.this.coordinator.f12278V == 2) {
+                            PlaybackFragment.this.coordinator.f12292f0 = false;
+                            if (f9702u0 != null) f9702u0.setVisibility(View.GONE);
+                            return;
+                        }
+                        PlaybackFragment.this.coordinator.f12292f0 = enabled;
+                        if (f9702u0 != null) {
+                            boolean show =
+                                    enabled
+                                            && PlaybackFragment.this.playerView != null
+                                            && !PlaybackFragment.this.playerView
+                                                    .isControllerVisible();
+                            f9702u0.setVisibility(show ? View.VISIBLE : View.GONE);
+                            if (show
+                                    && PlaybackFragment.this.player != null
+                                    && PlaybackFragment.this.player.getDuration() > 0) {
+                                long duration = PlaybackFragment.this.player.getDuration();
+                                long position =
+                                        Math.max(
+                                                0L,
+                                                PlaybackFragment.this.player.getCurrentPosition());
+                                f9702u0.setMax((int) Math.min(Integer.MAX_VALUE, duration));
+                                f9702u0.setProgress((int) Math.min(Integer.MAX_VALUE, position));
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onTopRightClockChange(boolean enabled) {
+                        PlaybackFragment.this.coordinator.showTopRightClock = enabled;
+                        if (f9701t0 != null)
+                            f9701t0.setVisibility(enabled ? View.VISIBLE : View.GONE);
+                    }
+                });
         this.playerView.setOnVideoSettingChangeListener(new VideoActions());
         this.playerView.setControllerVisibilityListener(
                 (MyPlayerView.ControllerVisibilityListener)
@@ -291,7 +329,7 @@ public final class PlaybackFragment extends Fragment
                                 f9701t0.setVisibility(
                                         this.coordinator.showTopRightClock
                                                 ? View.VISIBLE
-                                                : visibility);
+                                                : View.GONE);
                         });
         f9706y0.f10351b =
                 (clicked, position) -> {

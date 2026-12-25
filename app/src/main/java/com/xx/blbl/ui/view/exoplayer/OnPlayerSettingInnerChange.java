@@ -18,4 +18,8 @@ public interface OnPlayerSettingInnerChange {
     void onDmTextSize(int i4);
 
     void onPlaybackSpeedChange(float f7);
+
+    void onShowBottomProgressBarChange(boolean enabled);
+
+    void onShowTopRightClockChange(boolean enabled);
 }
