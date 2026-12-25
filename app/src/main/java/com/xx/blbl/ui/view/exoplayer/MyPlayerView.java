@@ -52,6 +52,8 @@ public class MyPlayerView extends FrameLayout {
         void onBottomProgressBarChange(boolean enabled);
 
         void onTopRightClockChange(boolean enabled);
+
+        void onAfterFinishActionChange(int action);
     }
 
     private final PlayerView videoView;
@@ -287,6 +289,17 @@ public class MyPlayerView extends FrameLayout {
                                 .apply();
                         if (displayOptionChange != null)
                             displayOptionChange.onTopRightClockChange(enabled);
+                    }
+
+                    public void onAfterFinishActionChange(int action) {
+                        getContext()
+                                .getSharedPreferences("BLBL", 0)
+                                .edit()
+                                .putInt("afterVideoFinishAction", action)
+                                .putBoolean("exitPlayerAfterPlay", action == 0)
+                                .apply();
+                        if (displayOptionChange != null)
+                            displayOptionChange.onAfterFinishActionChange(action);
                     }
                 });
         setupDmConfig();

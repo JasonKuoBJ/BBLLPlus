@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.151 更新内容](#v02151-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.152 更新内容](#v02152-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,13 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.152 更新内容
+
+- **播放完毕后行为设置**：视频页面右侧设置菜单新增「播放完毕后」选项，支持选择 **① 返回** 或 **② 显示带封面的选集列表**（多 P / 合集 / 番剧弹出 4 列带封面选集网格并默认落焦下一集；单集视频自动展开带封面的多行推荐列表）。
+- **播放底栏按钮支持左右循环选择**：播放/暂停、点赞投币收藏、选集等按钮按左/右键到达首尾时支持循环切换。
+- **中国大陆 GitHub 更新加速与多线路回退**：检查更新与安装包下载内置多条国内加速线路 + GitHub 直连自动回退，检测慢速/无效线路自动切换并实时显示下载速率。
+- **全局高亮色升级为 B 站粉色（`#FB7299`）**：全应用焦点边框、按钮高亮、开关、播放进度条与底部极细进度条统一替换为 B 站品牌粉色。
 
 ## v0.2.151 更新内容
 

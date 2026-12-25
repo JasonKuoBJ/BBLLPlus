@@ -69,6 +69,9 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
     private VideoQuality currentVideoQuality;
     private boolean dmAllowBottom, dmAllowTop, dmEnable = true, premiumMember, showing;
     private boolean showBottomProgressBar = true, showTopRightClock = true;
+    private int afterFinishAction = 1;
+    private static final List<String> AFTER_FINISH_OPTIONS =
+            Arrays.asList("返回", "显示带封面的选集列表");
     private int dmSpeedParam = 4, dmTextScaleParam = 40, screenPartParam = 1, menuLevel = 1;
     private final ArrayList<PlayerSettingModel> mainSettingList = new ArrayList<>();
     private final ArrayList<PlayerSettingModel> dmSettingList = new ArrayList<>();
@@ -157,6 +160,12 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                         "开",
                         R.drawable.icon_clock,
                         3));
+        mainSettingList.add(
+                row(
+                        R.string.player_setting_after_finish,
+                        AFTER_FINISH_OPTIONS.get(1),
+                        R.drawable.icon_list,
+                        0));
         dmSettingList.add(row(R.string.dm_setting, "", 0, 1));
         for (int title :
                 new int[] {
@@ -179,6 +188,10 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         setDmAllowBottom(prefs.getBoolean("dmAllowBottom", false));
         setShowBottomProgressBar(prefs.getBoolean("showBottomProgressBar", true));
         setShowTopRightClock(prefs.getBoolean("showTopRightClock", true));
+        setAfterFinishAction(
+                prefs.getInt(
+                        "afterVideoFinishAction",
+                        prefs.getBoolean("exitPlayerAfterPlay", false) ? 0 : 1));
         render(mainPage());
     }
 
@@ -238,6 +251,9 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                                             onPlayerSettingInnerChange
                                                     .onShowTopRightClockChange(value);
                                     });
+                            break;
+                        case 10:
+                            showAfterFinishAction();
                             break;
                     }
                 },
@@ -390,6 +406,23 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                     setCurrentScreenRatio(index);
                     if (onPlayerSettingInnerChange != null)
                         onPlayerSettingInnerChange.onAspectRatioChange(index);
+                });
+    }
+
+    public void showAfterFinishAction() {
+        int current =
+                afterFinishAction >= 0 && afterFinishAction < AFTER_FINISH_OPTIONS.size()
+                        ? afterFinishAction
+                        : 1;
+        choices(
+                R.string.player_setting_after_finish,
+                AFTER_FINISH_OPTIONS,
+                AFTER_FINISH_OPTIONS.get(current),
+                value -> value,
+                index -> {
+                    setAfterFinishAction(index);
+                    if (onPlayerSettingInnerChange != null)
+                        onPlayerSettingInnerChange.onAfterFinishActionChange(index);
                 });
     }
 
@@ -548,6 +581,10 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             SharedPreferences prefs = getContext().getSharedPreferences("BLBL", 0);
             setShowBottomProgressBar(prefs.getBoolean("showBottomProgressBar", true));
             setShowTopRightClock(prefs.getBoolean("showTopRightClock", true));
+            setAfterFinishAction(
+                    prefs.getInt(
+                            "afterVideoFinishAction",
+                            prefs.getBoolean("exitPlayerAfterPlay", false) ? 0 : 1));
             parents.clear();
             render(mainPage());
             animate().setDuration(180)
@@ -773,6 +810,22 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             this.mainSettingList.get(9).setShowValue(enabled ? "开" : "关");
             if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
                 this.mainAdapter.updateValue(9, enabled ? "开" : "关");
+            }
+        }
+    }
+
+    public final int getAfterFinishAction() {
+        return this.afterFinishAction;
+    }
+
+    public final void setAfterFinishAction(int action) {
+        int clamped = (action >= 0 && action < AFTER_FINISH_OPTIONS.size()) ? action : 1;
+        this.afterFinishAction = clamped;
+        String label = AFTER_FINISH_OPTIONS.get(clamped);
+        if (this.mainSettingList.size() > 10) {
+            this.mainSettingList.get(10).setShowValue(label);
+            if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
+                this.mainAdapter.updateValue(10, label);
             }
         }
     }

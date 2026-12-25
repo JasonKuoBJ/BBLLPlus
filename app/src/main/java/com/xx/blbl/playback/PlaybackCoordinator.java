@@ -69,6 +69,7 @@ public final class PlaybackCoordinator {
     public boolean f12282Z;
     public Context context;
     public boolean f12284a0;
+    public int afterFinishAction = 1;
     public VideoModel video;
     public VideoCodecEnum f12286b0;
     public List<VideoPvModel> f12287c;
@@ -246,6 +247,8 @@ public final class PlaybackCoordinator {
                         || dVar.continuationMode == ContinuationPlayEnum.CurrentList.getOrder()
                         || dVar.continuationMode == ContinuationPlayEnum.PlayEpisode.getOrder();
         this.f12284a0 = preferences.getBoolean("exitPlayerAfterPlay", false);
+        this.afterFinishAction =
+                preferences.getInt("afterVideoFinishAction", this.f12284a0 ? 0 : 1);
         this.f12300n0 = preferences.getBoolean("showDebug", false);
         this.f12299m0 = preferences.getInt("showSubtitle", 0) == 1;
         this.o0 = preferences.getBoolean("showFfRe", false);
@@ -805,15 +808,19 @@ public final class PlaybackCoordinator {
     }
 
     public final void l() {
-        PlaybackFragment uVar;
-        if (!this.f12284a0 || (uVar = (PlaybackFragment) this.fragmentReference.get()) == null) {
+        PlaybackFragment uVar = (PlaybackFragment) this.fragmentReference.get();
+        if (uVar == null) {
             return;
         }
-        uVar.f9697K0 = true;
-        MainActivity mainActivityH = uVar.h();
-        if (mainActivityH != null) {
-            mainActivityH.onBackPressed();
+        if (this.afterFinishAction == 0) {
+            uVar.f9697K0 = true;
+            MainActivity mainActivityH = uVar.h();
+            if (mainActivityH != null) {
+                mainActivityH.onBackPressed();
+            }
+            return;
         }
+        uVar.showAfterFinishCoverList();
     }
 
     public List<VideoPvModel> videoParts() {

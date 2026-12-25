@@ -737,15 +737,22 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
 
     private volatile boolean updateDownloadCanceled;
 
-    private static java.net.HttpURLConnection openWithRedirects(String rawUrl, String userAgent)
+    private static final String[] GITHUB_MIRROR_PREFIXES = {
+        "https://ghfast.top/",
+        "https://gh-proxy.com/",
+        "https://ghproxy.net/"
+    };
+
+    private static java.net.HttpURLConnection openWithRedirects(
+            String rawUrl, String userAgent, int connectTimeoutMs, int readTimeoutMs)
             throws java.io.IOException {
         String current = rawUrl;
         for (int hops = 0; hops < 6; hops++) {
             java.net.URL url = new java.net.URL(current);
             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
             conn.setInstanceFollowRedirects(false);
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(20000);
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
             conn.setRequestProperty("User-Agent", userAgent);
             int code = conn.getResponseCode();
             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
@@ -772,7 +779,7 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
         progressText.setPadding(pad, pad, pad, pad);
         progressText.setTextSize(18f);
         progressText.setTextColor(android.graphics.Color.WHITE);
-        progressText.setText("正在下载 " + tagName + "…\n按返回键可取消下载");
+        progressText.setText("正在连接加速线路下载 " + tagName + "…\n按返回键可取消下载");
 
         android.app.AlertDialog progressDialog =
                 new android.app.AlertDialog.Builder(requireContext())
@@ -785,79 +792,136 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
 
         runIo(
                 () -> {
+                    java.util.ArrayList<String> candidateUrls = new java.util.ArrayList<>();
+                    java.util.ArrayList<String> routeLabels = new java.util.ArrayList<>();
+                    for (int i = 0; i < GITHUB_MIRROR_PREFIXES.length; i++) {
+                        candidateUrls.add(GITHUB_MIRROR_PREFIXES[i] + apkUrl);
+                        routeLabels.add("加速线路 " + (i + 1));
+                    }
+                    candidateUrls.add(apkUrl);
+                    routeLabels.add("GitHub 直连");
+
                     java.io.File outFile = null;
                     String errorMsg = null;
-                    java.net.HttpURLConnection conn = null;
-                    try {
-                        java.io.File dir = new java.io.File(appContext.getCacheDir(), "updates");
-                        if (!dir.exists()) dir.mkdirs();
-                        outFile = new java.io.File(dir, "bbllplus-update.apk");
-                        if (outFile.exists()) outFile.delete();
+                    java.io.File dir = new java.io.File(appContext.getCacheDir(), "updates");
+                    if (!dir.exists()) dir.mkdirs();
 
-                        conn = openWithRedirects(apkUrl, "BBLLPlus");
-                        int code = conn.getResponseCode();
-                        if (code != 200) {
-                            throw new java.io.IOException("HTTP " + code);
-                        }
-                        long total = -1L;
-                        String cl = conn.getHeaderField("Content-Length");
-                        if (cl != null && !cl.isEmpty()) {
-                            try {
-                                total = Long.parseLong(cl.trim());
-                            } catch (NumberFormatException ignored) {
+                    for (int routeIdx = 0; routeIdx < candidateUrls.size(); routeIdx++) {
+                        if (updateDownloadCanceled) return;
+                        String targetUrl = candidateUrls.get(routeIdx);
+                        String routeLabel = routeLabels.get(routeIdx);
+                        boolean hasFallback = routeIdx + 1 < candidateUrls.size();
+                        runOnMain(
+                                () -> {
+                                    if (progressDialog.isShowing()) {
+                                        progressText.setText(
+                                                "正在通过 "
+                                                        + routeLabel
+                                                        + " 连接 "
+                                                        + tagName
+                                                        + "…\n按返回键可取消下载");
+                                    }
+                                });
+                        java.net.HttpURLConnection conn = null;
+                        java.io.File attemptFile = new java.io.File(dir, "bbllplus-update.apk");
+                        if (attemptFile.exists()) attemptFile.delete();
+                        try {
+                            conn = openWithRedirects(targetUrl, "BBLLPlus", 6000, 12000);
+                            int code = conn.getResponseCode();
+                            if (code != 200) {
+                                throw new java.io.IOException("HTTP " + code);
                             }
-                        }
-                        long downloaded = 0L;
-                        long lastUiUpdate = 0L;
-                        byte[] buffer = new byte[16384];
-                        try (java.io.InputStream in = conn.getInputStream();
-                                java.io.FileOutputStream out =
-                                        new java.io.FileOutputStream(outFile)) {
-                            int read;
-                            while ((read = in.read(buffer)) != -1) {
-                                if (updateDownloadCanceled) {
-                                    outFile.delete();
-                                    return;
-                                }
-                                out.write(buffer, 0, read);
-                                downloaded += read;
-                                long now = android.os.SystemClock.uptimeMillis();
-                                if (now - lastUiUpdate >= 200L) {
-                                    lastUiUpdate = now;
-                                    final long dl = downloaded;
-                                    final long tot = total;
-                                    runOnMain(
-                                            () -> {
-                                                if (!progressDialog.isShowing()) return;
-                                                if (tot > 0L) {
-                                                    int pct = (int) Math.min(100L, (dl * 100L) / tot);
-                                                    progressText.setText(
-                                                            String.format(
-                                                                    java.util.Locale.CHINA,
-                                                                    "正在下载 %s… %d%%\n(%.1f MB / %.1f MB)\n按返回键可取消",
-                                                                    tagName,
-                                                                    pct,
-                                                                    dl / 1048576.0,
-                                                                    tot / 1048576.0));
-                                                } else {
-                                                    progressText.setText(
-                                                            String.format(
-                                                                    java.util.Locale.CHINA,
-                                                                    "正在下载 %s… %.1f MB\n按返回键可取消",
-                                                                    tagName,
-                                                                    dl / 1048576.0));
-                                                }
-                                            });
+                            String contentType = conn.getContentType();
+                            if (contentType != null
+                                    && contentType.toLowerCase(java.util.Locale.ROOT).startsWith("text/html")) {
+                                throw new java.io.IOException("线路返回非安装包内容");
+                            }
+                            long total = -1L;
+                            String cl = conn.getHeaderField("Content-Length");
+                            if (cl != null && !cl.isEmpty()) {
+                                try {
+                                    total = Long.parseLong(cl.trim());
+                                } catch (NumberFormatException ignored) {
                                 }
                             }
-                            out.flush();
+                            long downloaded = 0L;
+                            long startedAt = android.os.SystemClock.uptimeMillis();
+                            long lastUiUpdate = 0L;
+                            byte[] buffer = new byte[16384];
+                            try (java.io.InputStream in = conn.getInputStream();
+                                    java.io.FileOutputStream out =
+                                            new java.io.FileOutputStream(attemptFile)) {
+                                int read;
+                                while ((read = in.read(buffer)) != -1) {
+                                    if (updateDownloadCanceled) {
+                                        attemptFile.delete();
+                                        return;
+                                    }
+                                    out.write(buffer, 0, read);
+                                    downloaded += read;
+                                    long now = android.os.SystemClock.uptimeMillis();
+                                    long elapsedMs = Math.max(1L, now - startedAt);
+                                    if (hasFallback && elapsedMs >= 6000L && downloaded < elapsedMs * 25L) {
+                                        throw new java.io.IOException("线路速度过慢，切换备用线路");
+                                    }
+                                    if (now - lastUiUpdate >= 250L) {
+                                        lastUiUpdate = now;
+                                        final long dl = downloaded;
+                                        final long tot = total;
+                                        final double kbPerSec = (dl * 1000.0) / (elapsedMs * 1024.0);
+                                        final String speedText =
+                                                kbPerSec >= 1024.0
+                                                        ? String.format(
+                                                                java.util.Locale.CHINA,
+                                                                "%.1f MB/s",
+                                                                kbPerSec / 1024.0)
+                                                        : String.format(
+                                                                java.util.Locale.CHINA,
+                                                                "%.0f KB/s",
+                                                                kbPerSec);
+                                        runOnMain(
+                                                () -> {
+                                                    if (!progressDialog.isShowing()) return;
+                                                    if (tot > 0L) {
+                                                        int pct =
+                                                                (int) Math.min(100L, (dl * 100L) / tot);
+                                                        progressText.setText(
+                                                                String.format(
+                                                                        java.util.Locale.CHINA,
+                                                                        "正在通过 %s 下载 %s… %d%%\n(%.1f MB / %.1f MB · %s)\n按返回键可取消",
+                                                                        routeLabel,
+                                                                        tagName,
+                                                                        pct,
+                                                                        dl / 1048576.0,
+                                                                        tot / 1048576.0,
+                                                                        speedText));
+                                                    } else {
+                                                        progressText.setText(
+                                                                String.format(
+                                                                        java.util.Locale.CHINA,
+                                                                        "正在通过 %s 下载 %s… %.1f MB (%s)\n按返回键可取消",
+                                                                        routeLabel,
+                                                                        tagName,
+                                                                        dl / 1048576.0,
+                                                                        speedText));
+                                                    }
+                                                });
+                                    }
+                                }
+                                out.flush();
+                            }
+                            if (attemptFile.length() < 1048576L) {
+                                throw new java.io.IOException("安装包不完整");
+                            }
+                            outFile = attemptFile;
+                            errorMsg = null;
+                            break;
+                        } catch (Exception e) {
+                            errorMsg = routeLabel + ": " + e.getMessage();
+                            if (attemptFile.exists()) attemptFile.delete();
+                        } finally {
+                            if (conn != null) conn.disconnect();
                         }
-                    } catch (Exception e) {
-                        errorMsg = e.getMessage();
-                        if (outFile != null && outFile.exists()) outFile.delete();
-                        outFile = null;
-                    } finally {
-                        if (conn != null) conn.disconnect();
                     }
 
                     final java.io.File readyApk = outFile;
@@ -934,57 +998,67 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
                     String releaseUrl = "https://github.com/JasonKuoBJ/BBLLPlus/releases";
                     String releaseNotes = "";
                     String errorMsg = null;
-                    java.net.HttpURLConnection conn = null;
-                    try {
-                        java.net.URL url =
-                                new java.net.URL(
-                                        "https://api.github.com/repos/JasonKuoBJ/BBLLPlus/releases/latest");
-                        conn = (java.net.HttpURLConnection) url.openConnection();
-                        conn.setConnectTimeout(8000);
-                        conn.setReadTimeout(8000);
-                        conn.setRequestProperty("Accept", "application/vnd.github+json");
-                        conn.setRequestProperty("User-Agent", "BBLLPlus/" + currentName);
-                        int status = conn.getResponseCode();
-                        if (status == 200) {
-                            java.io.BufferedReader reader =
-                                    new java.io.BufferedReader(
-                                            new java.io.InputStreamReader(
-                                                    conn.getInputStream(),
-                                                    java.nio.charset.StandardCharsets.UTF_8));
-                            StringBuilder sb = new StringBuilder();
-                            String line;
-                            while ((line = reader.readLine()) != null) sb.append(line);
-                            reader.close();
-                            org.json.JSONObject json = new org.json.JSONObject(sb.toString());
-                            latestTag = json.optString("tag_name", "");
-                            String html = json.optString("html_url", "");
-                            if (!html.isEmpty()) releaseUrl = html;
-                            releaseNotes = json.optString("body", "").trim();
-                            if (releaseNotes.length() > 300) {
-                                releaseNotes = releaseNotes.substring(0, 300) + "…";
-                            }
-                            org.json.JSONArray assets = json.optJSONArray("assets");
-                            if (assets != null) {
-                                for (int i = 0; i < assets.length(); i++) {
-                                    org.json.JSONObject asset = assets.optJSONObject(i);
-                                    if (asset == null) continue;
-                                    String name = asset.optString("name", "");
-                                    String dlUrl = asset.optString("browser_download_url", "");
-                                    if (name.endsWith(".apk")
-                                            && !name.contains("unsigned")
-                                            && !dlUrl.isEmpty()) {
-                                        apkDownloadUrl = dlUrl;
-                                        break;
+                    String apiTarget =
+                            "https://api.github.com/repos/JasonKuoBJ/BBLLPlus/releases/latest";
+                    java.util.ArrayList<String> apiRoutes = new java.util.ArrayList<>();
+                    for (String prefix : GITHUB_MIRROR_PREFIXES) {
+                        apiRoutes.add(prefix + apiTarget);
+                    }
+                    apiRoutes.add(apiTarget);
+
+                    for (String apiUrl : apiRoutes) {
+                        java.net.HttpURLConnection conn = null;
+                        try {
+                            conn = openWithRedirects(apiUrl, "BBLLPlus/" + currentName, 5000, 6000);
+                            int status = conn.getResponseCode();
+                            if (status == 200) {
+                                java.io.BufferedReader reader =
+                                        new java.io.BufferedReader(
+                                                new java.io.InputStreamReader(
+                                                        conn.getInputStream(),
+                                                        java.nio.charset.StandardCharsets.UTF_8));
+                                StringBuilder sb = new StringBuilder();
+                                String line;
+                                while ((line = reader.readLine()) != null) sb.append(line);
+                                reader.close();
+                                org.json.JSONObject json = new org.json.JSONObject(sb.toString());
+                                String tag = json.optString("tag_name", "");
+                                if (tag.isEmpty()) {
+                                    errorMsg = "Empty tag_name";
+                                    continue;
+                                }
+                                latestTag = tag;
+                                String html = json.optString("html_url", "");
+                                if (!html.isEmpty()) releaseUrl = html;
+                                releaseNotes = json.optString("body", "").trim();
+                                if (releaseNotes.length() > 300) {
+                                    releaseNotes = releaseNotes.substring(0, 300) + "…";
+                                }
+                                org.json.JSONArray assets = json.optJSONArray("assets");
+                                if (assets != null) {
+                                    for (int i = 0; i < assets.length(); i++) {
+                                        org.json.JSONObject asset = assets.optJSONObject(i);
+                                        if (asset == null) continue;
+                                        String name = asset.optString("name", "");
+                                        String dlUrl = asset.optString("browser_download_url", "");
+                                        if (name.endsWith(".apk")
+                                                && !name.contains("unsigned")
+                                                && !dlUrl.isEmpty()) {
+                                            apkDownloadUrl = dlUrl;
+                                            break;
+                                        }
                                     }
                                 }
+                                errorMsg = null;
+                                break;
+                            } else {
+                                errorMsg = "HTTP " + status;
                             }
-                        } else {
-                            errorMsg = "HTTP " + status;
+                        } catch (Exception e) {
+                            errorMsg = e.getMessage();
+                        } finally {
+                            if (conn != null) conn.disconnect();
                         }
-                    } catch (Exception e) {
-                        errorMsg = e.getMessage();
-                    } finally {
-                        if (conn != null) conn.disconnect();
                     }
                     final String finalTag = latestTag;
                     final String finalApkUrl = apkDownloadUrl;

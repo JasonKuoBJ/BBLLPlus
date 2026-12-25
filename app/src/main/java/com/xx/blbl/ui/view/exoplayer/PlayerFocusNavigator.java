@@ -90,8 +90,12 @@ final class PlayerFocusNavigator {
             if (available(timeBar)) timeBar.requestFocus();
             else hideController();
         } else if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            int next = index + (key == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
-            if (next >= 0 && next < buttons.size()) {
+            int size = buttons.size();
+            if (size > 0) {
+                int next =
+                        key == KeyEvent.KEYCODE_DPAD_RIGHT
+                                ? (index + 1) % size
+                                : (index - 1 + size) % size;
                 lastAction = buttons.get(next);
                 lastAction.requestFocus();
             }

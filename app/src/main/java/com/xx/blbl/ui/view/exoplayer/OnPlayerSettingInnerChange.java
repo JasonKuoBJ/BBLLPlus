@@ -22,4 +22,6 @@ public interface OnPlayerSettingInnerChange {
     void onShowBottomProgressBarChange(boolean enabled);
 
     void onShowTopRightClockChange(boolean enabled);
+
+    void onAfterFinishActionChange(int action);
 }

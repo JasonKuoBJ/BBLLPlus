@@ -303,6 +303,12 @@ public final class PlaybackFragment extends Fragment
                         if (f9701t0 != null)
                             f9701t0.setVisibility(enabled ? View.VISIBLE : View.GONE);
                     }
+
+                    @Override
+                    public void onAfterFinishActionChange(int action) {
+                        PlaybackFragment.this.coordinator.afterFinishAction = action;
+                        PlaybackFragment.this.coordinator.f12284a0 = (action == 0);
+                    }
                 });
         this.playerView.setOnVideoSettingChangeListener(new VideoActions());
         this.playerView.setControllerVisibilityListener(
@@ -1288,6 +1294,140 @@ public final class PlaybackFragment extends Fragment
                         };
         fragment.resumeAfterDialog(dialog, resume);
         dialog.show();
+    }
+
+    public void showAfterFinishCoverList() {
+        if (!q() || getContext() == null) return;
+        PlaybackCoordinator state = this.coordinator;
+        List<?> entries = state.episodeChoices();
+        if (entries != null && entries.size() > 1) {
+            showCoverEpisodeDialog(entries);
+            return;
+        }
+        if (state.f12272P != null && !state.f12272P.isEmpty()) {
+            l0(true);
+            return;
+        }
+        if (entries != null && !entries.isEmpty()) {
+            showCoverEpisodeDialog(entries);
+        }
+    }
+
+    private void showCoverEpisodeDialog(List<?> entries) {
+        if (!q() || getContext() == null || entries == null || entries.isEmpty()) return;
+        PlaybackCoordinator state = this.coordinator;
+        AppCompatDialog dialog = new AppCompatDialog(requireContext(), R.style.DialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout root = new LinearLayout(requireContext());
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundResource(R.drawable.related_overlay_bg);
+        int padH = getResources().getDimensionPixelSize(R.dimen.px30);
+        int padV = getResources().getDimensionPixelSize(R.dimen.px30);
+        root.setPadding(padH, padV, padH, padV);
+
+        TextView header = new TextView(requireContext());
+        String titleText =
+                state.d != null && !TextUtils.isEmpty(state.d.getTitle())
+                        ? "播放完毕 · 选集：" + state.d.getTitle()
+                        : state.video != null && !TextUtils.isEmpty(state.video.getTitle())
+                                ? "播放完毕 · 选集：" + state.video.getTitle()
+                                : "播放完毕 · 选集列表";
+        header.setText(titleText);
+        header.setTextColor(0xFFFFFFFF);
+        header.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 32);
+        header.setSingleLine(true);
+        header.setEllipsize(TextUtils.TruncateAt.END);
+        header.setPadding(12, 0, 12, 20);
+        root.addView(header);
+
+        RecyclerView grid = new RecyclerView(requireContext());
+        grid.setLayoutManager(
+                new com.xx.blbl.ui.view.WrapContentGirdLayoutManager(requireContext(), 4));
+        int current = state.currentEpisodeIndex(entries);
+        String fallbackCover =
+                state.video != null && !TextUtils.isEmpty(state.video.getPic())
+                        ? state.video.getPic()
+                        : (state.d != null ? state.d.getCover() : null);
+
+        grid.setAdapter(
+                new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                    @Override
+                    public int getItemCount() {
+                        return entries.size();
+                    }
+
+                    @Override
+                    public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+                        View item =
+                                LayoutInflater.from(parent.getContext())
+                                        .inflate(R.layout.cell_episode_cover, parent, false);
+                        return new RecyclerView.ViewHolder(item) {};
+                    }
+
+                    @Override
+                    public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+                        Object entry = entries.get(position);
+                        AppCompatImageView cover = holder.itemView.findViewById(R.id.image_cover);
+                        AppCompatTextView badge = holder.itemView.findViewById(R.id.text_badge);
+                        AppCompatTextView title = holder.itemView.findViewById(R.id.text_title);
+                        String coverUrl = fallbackCover;
+                        String label = "";
+                        if (entry instanceof EpisodeModel) {
+                            EpisodeModel ep = (EpisodeModel) entry;
+                            if (!TextUtils.isEmpty(ep.getCover())) coverUrl = ep.getCover();
+                            String epTitle =
+                                    !TextUtils.isEmpty(ep.getLong_title())
+                                            ? ep.getLong_title()
+                                            : ep.getTitle();
+                            label = (position + 1) + "、" + (epTitle == null ? "" : epTitle);
+                        } else if (entry instanceof UgcEpisodeModel) {
+                            UgcEpisodeModel ep = (UgcEpisodeModel) entry;
+                            if (ep.getArc() != null && !TextUtils.isEmpty(ep.getArc().getPic()))
+                                coverUrl = ep.getArc().getPic();
+                            label = (position + 1) + "、" + (ep.getTitle() == null ? "" : ep.getTitle());
+                        } else if (entry instanceof VideoPvModel) {
+                            VideoPvModel part = (VideoPvModel) entry;
+                            if (!TextUtils.isEmpty(part.getFirst_frame()))
+                                coverUrl = part.getFirst_frame();
+                            label = "P" + (position + 1) + " " + (part.getPart() == null ? "" : part.getPart());
+                        }
+                        title.setText(label);
+                        if (!TextUtils.isEmpty(coverUrl)) {
+                            ImageLoader.loadThumbnail(coverUrl, cover);
+                        } else {
+                            cover.setImageResource(R.mipmap.default_video);
+                        }
+                        if (position == current) {
+                            badge.setText("刚看完");
+                            badge.setVisibility(View.VISIBLE);
+                        } else if (position == current + 1) {
+                            badge.setText("下一集");
+                            badge.setVisibility(View.VISIBLE);
+                        } else {
+                            badge.setVisibility(View.GONE);
+                        }
+                        holder.itemView.setOnClickListener(
+                                v -> {
+                                    dialog.dismiss();
+                                    state.playEpisode(entry);
+                                });
+                    }
+                });
+
+        LinearLayout.LayoutParams gridParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        root.addView(grid, gridParams);
+        dialog.setContentView(root);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+        dialog.show();
+        int focusPos = current >= 0 ? Math.min(current + 1, entries.size() - 1) : 0;
+        RecyclerFocus.request(grid, focusPos);
     }
 
     private void chooseEpisode() {

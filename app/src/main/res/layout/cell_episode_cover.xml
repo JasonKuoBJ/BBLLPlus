@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/click_view"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/tv_card_background"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="12px">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/image_cover"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@mipmap/default_video"
+        android:scaleType="centerCrop"
+        app:layout_constraintDimensionRatio="h,16:9"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/text_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="8px"
+        android:background="#CCFB7299"
+        android:paddingStart="10px"
+        android:paddingTop="3px"
+        android:paddingEnd="10px"
+        android:paddingBottom="3px"
+        android:textColor="@color/white"
+        android:textSize="20px"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="@id/image_cover"
+        app:layout_constraintTop_toTopOf="@id/image_cover" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/text_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10px"
+        android:ellipsize="end"
+        android:lineSpacingMultiplier="1.12"
+        android:maxLines="2"
+        android:minLines="2"
+        android:textColor="@color/white"
+        android:textSize="24px"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/image_cover" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

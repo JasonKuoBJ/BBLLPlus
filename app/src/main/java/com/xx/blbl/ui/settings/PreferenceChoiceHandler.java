@@ -403,6 +403,7 @@ public final /* synthetic */ class PreferenceChoiceHandler
                         .getSharedPreferences("BLBL", 0)
                         .edit()
                         .putBoolean("exitPlayerAfterPlay", i4 == 0)
+                        .putInt("afterVideoFinishAction", i4 == 0 ? 0 : 1)
                         .apply();
                 SettingsFragment.j0(kVar25, 1, 4, strArr25[i4]);
                 dialogInterface.dismiss();

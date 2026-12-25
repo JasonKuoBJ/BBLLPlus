@@ -19,7 +19,7 @@
         <clip>
             <shape>
                 <corners android:radius="2.0dp" />
-                <solid android:color="@color/white" />
+                <solid android:color="#FB7299" />
             </shape>
         </clip>
     </item>
