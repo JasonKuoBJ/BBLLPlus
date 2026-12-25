@@ -1720,7 +1720,7 @@ public final class PlaybackFragment extends Fragment
     @Override
     public void onMessageEvent(String event) {
         if ("keyMenuPress".equals(event) && isVisible() && this.playerView != null)
-            this.playerView.showHideSettingView(true);
+            this.playerView.showHideSettingView(!this.playerView.isSettingShowing());
         if (("updateUserInfo".equals(event) || "signOut".equals(event)) && this.playerView != null)
             this.playerView.setPremiumMember(this.appState.premiumMember);
     }

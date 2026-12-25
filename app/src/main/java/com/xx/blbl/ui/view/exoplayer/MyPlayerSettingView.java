@@ -82,7 +82,6 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
     private OnPlayerSettingInnerChange onPlayerSettingInnerChange;
     private final SettingAdapter mainAdapter = new SettingAdapter();
     private final RecyclerView recyclerView;
-    private final AppCompatImageView iconBack;
     private final Deque<MenuPage> parents = new ArrayDeque<>();
     private MenuPage page;
     private Runnable onClose;
@@ -112,10 +111,6 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         super(context, attrs, style);
         setOrientation(HORIZONTAL);
         setGravity(android.view.Gravity.END);
-        View back = LayoutInflater.from(context).inflate(R.layout.view_back, this, false);
-        iconBack = back.findViewById(R.id.icon_back);
-        back.setOnClickListener(view -> onBack());
-        addView(back);
         recyclerView =
                 (RecyclerView)
                         LayoutInflater.from(context)
@@ -124,10 +119,49 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         recyclerView.setItemAnimator(null);
         recyclerView.setClipToPadding(false);
         recyclerView.setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.px20));
-        back.setBackgroundResource(R.drawable.tv_player_button);
-        iconBack.setColorFilter(android.graphics.Color.WHITE);
-        recyclerView.setNextFocusLeftId(R.id.view_button);
-        recyclerView.setLayoutManager(new LinearLayoutManager(context));
+        recyclerView.setLayoutManager(
+                new LinearLayoutManager(context) {
+                    @Override
+                    public View onInterceptFocusSearch(View focused, int direction) {
+                        if (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) {
+                            return focused;
+                        }
+                        if (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN) {
+                            View itemView = findContainingItemView(focused);
+                            if (itemView != null) {
+                                int pos = getPosition(itemView);
+                                int count = getItemCount();
+                                int firstFocusable =
+                                        (count > 1 && mainAdapter.getItemViewType(0) == 1) ? 1 : 0;
+                                int lastFocusable = count - 1;
+                                if (pos != RecyclerView.NO_POSITION
+                                        && lastFocusable >= firstFocusable) {
+                                    int target = -1;
+                                    if (direction == View.FOCUS_UP && pos <= firstFocusable) {
+                                        target = lastFocusable;
+                                    } else if (direction == View.FOCUS_DOWN
+                                            && pos >= lastFocusable) {
+                                        target = firstFocusable;
+                                    }
+                                    if (target >= 0) {
+                                        View targetView = findViewByPosition(target);
+                                        if (targetView != null) {
+                                            View clickable =
+                                                    targetView.findViewById(R.id.click_view);
+                                            return clickable != null ? clickable : targetView;
+                                        }
+                                        final int wrapTarget = target;
+                                        scrollToPosition(wrapTarget);
+                                        recyclerView.post(
+                                                () -> RecyclerFocus.request(recyclerView, wrapTarget));
+                                        return focused;
+                                    }
+                                }
+                            }
+                        }
+                        return super.onInterceptFocusSearch(focused, direction);
+                    }
+                });
         recyclerView.setAdapter(mainAdapter);
         addView(
                 recyclerView,
@@ -263,7 +297,6 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
     private void render(MenuPage next) {
         page = next;
         menuLevel = next.level;
-        iconBack.setImageResource(parents.isEmpty() ? R.drawable.icon_close : R.drawable.icon_back);
         mainAdapter.onItemClick =
                 (view, position) -> {
                     next.focusPosition = position;

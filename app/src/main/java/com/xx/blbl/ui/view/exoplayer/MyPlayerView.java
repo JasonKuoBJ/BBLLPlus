@@ -459,6 +459,10 @@ public class MyPlayerView extends FrameLayout {
         if (player != null && player.isPlayingAd()) return super.dispatchKeyEvent(event);
         int key = event.getKeyCode();
         if (settingView.isShowing()) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && key == KeyEvent.KEYCODE_MENU) {
+                if (event.getRepeatCount() == 0) showHideSettingView(false);
+                return true;
+            }
             if (event.getAction() == KeyEvent.ACTION_DOWN && key == KeyEvent.KEYCODE_BACK) {
                 consumeBackKeyUp = true;
                 consumeBackKeyUpAt = android.os.SystemClock.uptimeMillis();
@@ -468,7 +472,7 @@ public class MyPlayerView extends FrameLayout {
             return settingView.dispatchKeyEvent(event);
         }
         if (key == KeyEvent.KEYCODE_MENU && event.getAction() == KeyEvent.ACTION_DOWN) {
-            showHideSettingView(true);
+            if (event.getRepeatCount() == 0) showHideSettingView(true);
             return true;
         }
         if (key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
@@ -844,6 +848,10 @@ public class MyPlayerView extends FrameLayout {
         if (!settingView.isShowing()) return false;
         settingView.onBack();
         return true;
+    }
+
+    public boolean isSettingShowing() {
+        return settingView != null && settingView.isShowing();
     }
 
     public void showHideSettingView(boolean show) {
