@@ -83,6 +83,9 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
     private OnPlayerSettingInnerChange onPlayerSettingInnerChange;
     private final SettingAdapter mainAdapter = new SettingAdapter();
     private final RecyclerView recyclerView;
+    private final android.widget.TextView headerTitle;
+    private final android.widget.TextView headerSubTitle;
+    private int headerOffset;
     private final Deque<MenuPage> parents = new ArrayDeque<>();
     private MenuPage page;
     private Runnable onClose;
@@ -117,11 +120,23 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         super(context, attrs, style);
         setOrientation(HORIZONTAL);
         setGravity(android.view.Gravity.END);
+        LinearLayoutCompat panel = new LinearLayoutCompat(context);
+        panel.setOrientation(VERTICAL);
+        panel.setBackgroundResource(R.drawable.tv_panel_bg);
+        View headerView =
+                LayoutInflater.from(context)
+                        .inflate(R.layout.cell_player_setting_head, panel, false);
+        headerTitle = headerView.findViewById(R.id.textView);
+        headerSubTitle = headerView.findViewById(R.id.subTextView);
+        panel.addView(
+                headerView,
+                new LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
         recyclerView =
                 (RecyclerView)
                         LayoutInflater.from(context)
-                                .inflate(R.layout.view_setting_recycler_view, this, false);
-        recyclerView.setBackgroundResource(R.drawable.tv_panel_bg);
+                                .inflate(R.layout.view_setting_recycler_view, panel, false);
         recyclerView.setItemAnimator(null);
         recyclerView.setClipToPadding(false);
         recyclerView.setPadding(0, 0, 14, (int) getResources().getDimension(R.dimen.px20));
@@ -137,26 +152,18 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                             if (itemView != null) {
                                 int pos = getPosition(itemView);
                                 int count = getItemCount();
-                                int firstFocusable =
-                                        (count > 1 && mainAdapter.getItemViewType(0) == 1) ? 1 : 0;
                                 int lastFocusable = count - 1;
-                                if (pos != RecyclerView.NO_POSITION
-                                        && lastFocusable >= firstFocusable) {
-                                    if (direction == View.FOCUS_UP
-                                            && pos == firstFocusable + 1
-                                            && firstFocusable == 1) {
-                                        scrollToPosition(0);
-                                    }
+                                if (pos != RecyclerView.NO_POSITION && lastFocusable >= 0) {
                                     int target = -1;
-                                    if (direction == View.FOCUS_UP && pos <= firstFocusable) {
+                                    if (direction == View.FOCUS_UP && pos <= 0) {
                                         target = lastFocusable;
                                     } else if (direction == View.FOCUS_DOWN
                                             && pos >= lastFocusable) {
-                                        target = firstFocusable;
+                                        target = 0;
                                     }
                                     if (target >= 0) {
-                                        if (target == firstFocusable && firstFocusable == 1) {
-                                            focusSettingRow(firstFocusable);
+                                        if (target == 0) {
+                                            focusSettingRow(headerOffset);
                                             return focused;
                                         }
                                         View targetView = findViewByPosition(target);
@@ -178,8 +185,9 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                     }
                 });
         recyclerView.setAdapter(mainAdapter);
+        panel.addView(recyclerView, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         addView(
-                recyclerView,
+                panel,
                 new LayoutParams(
                         (int) getResources().getDimension(R.dimen.tv_panel_width),
                         ViewGroup.LayoutParams.MATCH_PARENT));
@@ -318,8 +326,16 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                 1);
     }
 
-    private void focusSettingRow(int position) {
-        if (position <= 1 && mainAdapter.getItemCount() > 1 && mainAdapter.getItemViewType(0) == 1) {
+    private void updateAdapterValue(int modelIndex, String value) {
+        int adapterIndex = modelIndex - headerOffset;
+        if (adapterIndex >= 0 && adapterIndex < mainAdapter.getItemCount()) {
+            mainAdapter.updateValue(adapterIndex, value);
+        }
+    }
+
+    private void focusSettingRow(int modelPosition) {
+        int adapterPos = Math.max(0, modelPosition - headerOffset);
+        if (adapterPos == 0) {
             RecyclerFocus.cancel(recyclerView);
             LinearLayoutManager lm = (LinearLayoutManager) recyclerView.getLayoutManager();
             if (lm != null) lm.scrollToPositionWithOffset(0, 0);
@@ -331,7 +347,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                                 (LinearLayoutManager) recyclerView.getLayoutManager();
                         if (lm2 != null) lm2.scrollToPositionWithOffset(0, 0);
                         RecyclerView.ViewHolder holder =
-                                recyclerView.findViewHolderForAdapterPosition(position);
+                                recyclerView.findViewHolderForAdapterPosition(0);
                         if (holder != null) {
                             View target = holder.itemView.findViewById(R.id.click_view);
                             (target == null ? holder.itemView : target).requestFocus();
@@ -339,18 +355,30 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                     });
             return;
         }
-        RecyclerFocus.request(recyclerView, position);
+        RecyclerFocus.request(recyclerView, adapterPos);
     }
 
     private void render(MenuPage next) {
         page = next;
         menuLevel = next.level;
+        boolean hasHeader = !next.rows.isEmpty() && next.rows.get(0).getType() == 1;
+        headerOffset = hasHeader ? 1 : 0;
+        if (hasHeader) {
+            PlayerSettingModel head = next.rows.get(0);
+            headerTitle.setText(head.getTitle());
+            headerSubTitle.setText(head.getShowValue());
+            headerSubTitle.setVisibility(
+                    android.text.TextUtils.isEmpty(head.getShowValue()) ? GONE : VISIBLE);
+            mainAdapter.setItems(next.rows.subList(1, next.rows.size()));
+        } else {
+            mainAdapter.setItems(next.rows);
+        }
         mainAdapter.onItemClick =
                 (view, position) -> {
-                    next.focusPosition = position;
-                    next.listener.onClick(view, position);
+                    int modelPos = position + headerOffset;
+                    next.focusPosition = modelPos;
+                    next.listener.onClick(view, modelPos);
                 };
-        mainAdapter.setItems(next.rows);
         if (showing) focusSettingRow(next.focusPosition);
     }
 
@@ -360,7 +388,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             RecyclerView.ViewHolder holder =
                     focus == null ? null : recyclerView.findContainingViewHolder(focus);
             if (holder != null && holder.getBindingAdapterPosition() >= 0)
-                page.focusPosition = holder.getBindingAdapterPosition();
+                page.focusPosition = holder.getBindingAdapterPosition() + headerOffset;
             parents.push(page);
         }
         render(next);
@@ -807,7 +835,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             if (this.menuLevel != 1 || (gVar = this.mainAdapter) == null) {
                 return;
             }
-            gVar.updateValue(5, value.getShowName());
+            updateAdapterValue(5, value.getShowName());
         }
     }
 
@@ -828,7 +856,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             }
             String str2 = stringArray[i4];
             kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(str2, "get(...)");
-            gVar.updateValue(6, str2);
+            updateAdapterValue(6, str2);
         }
     }
 
@@ -847,7 +875,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             StringBuilder sb2 = new StringBuilder();
             sb2.append(f7);
             sb2.append('x');
-            gVar.updateValue(2, sb2.toString());
+            updateAdapterValue(2, sb2.toString());
         }
     }
 
@@ -857,7 +885,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         String value = subtitles == null || subtitles.isEmpty() ? "不可用"
                 : index >= 0 && index < subtitles.size() ? subtitles.get(index).getLan_doc() : "关闭";
         mainSettingList.get(3).setShowValue(value);
-        if (menuLevel == 1) mainAdapter.updateValue(3, value);
+        if (menuLevel == 1) updateAdapterValue(3, value);
     }
 
     public final void setCurrentVideoCodec(VideoCodecEnum value) {
@@ -869,7 +897,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             if (this.menuLevel != 1 || (gVar = this.mainAdapter) == null) {
                 return;
             }
-            gVar.updateValue(4, value.getShowName());
+            updateAdapterValue(4, value.getShowName());
         }
     }
 
@@ -883,7 +911,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         if (this.menuLevel != 1 || (gVar = this.mainAdapter) == null) {
             return;
         }
-        gVar.updateValue(1, videoQuality.getShowName());
+        updateAdapterValue(1, videoQuality.getShowName());
     }
 
     public final boolean getShowBottomProgressBar() {
@@ -899,7 +927,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         if (this.mainSettingList.size() > 8) {
             this.mainSettingList.get(8).setShowValue(enabled ? "开" : "关");
             if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
-                this.mainAdapter.updateValue(8, enabled ? "开" : "关");
+                updateAdapterValue(8, enabled ? "开" : "关");
             }
         }
     }
@@ -909,7 +937,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         if (this.mainSettingList.size() > 9) {
             this.mainSettingList.get(9).setShowValue(enabled ? "开" : "关");
             if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
-                this.mainAdapter.updateValue(9, enabled ? "开" : "关");
+                updateAdapterValue(9, enabled ? "开" : "关");
             }
         }
     }
@@ -925,7 +953,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         if (this.mainSettingList.size() > 10) {
             this.mainSettingList.get(10).setShowValue(label);
             if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
-                this.mainAdapter.updateValue(10, label);
+                updateAdapterValue(10, label);
             }
         }
     }
@@ -936,7 +964,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         if (this.mainSettingList.size() > 11) {
             this.mainSettingList.get(11).setShowValue(label);
             if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
-                this.mainAdapter.updateValue(11, label);
+                updateAdapterValue(11, label);
             }
         }
     }
@@ -946,7 +974,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         if (this.dmSettingList.size() > 7) {
             this.dmSettingList.get(7).setShowValue(z7 ? "开" : "关");
             if (page != null && page.rows == dmSettingList)
-                mainAdapter.updateValue(7, z7 ? "开" : "关");
+                updateAdapterValue(7, z7 ? "开" : "关");
         }
     }
 
@@ -955,7 +983,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         if (this.dmSettingList.size() > 6) {
             this.dmSettingList.get(6).setShowValue(z7 ? "开" : "关");
             if (page != null && page.rows == dmSettingList)
-                mainAdapter.updateValue(6, z7 ? "开" : "关");
+                updateAdapterValue(6, z7 ? "开" : "关");
         }
     }
 
@@ -971,7 +999,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         if (this.dmSettingList.size() > 1) {
             this.dmSettingList.get(1).setShowValue(z7 ? "开" : "关");
             if (page != null && page.rows == dmSettingList)
-                mainAdapter.updateValue(1, z7 ? "开" : "关");
+                updateAdapterValue(1, z7 ? "开" : "关");
         }
     }
 
