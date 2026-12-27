@@ -191,7 +191,8 @@ public class MyPlayerControlView extends PlayerControlView {
         if (summary == null) return;
         float speed = getPlayer() == null ? 1f : getPlayer().getPlaybackParameters().speed;
         summary.setText((qualityLabel.isEmpty() ? "" : qualityLabel + " · ")
-                + String.format(java.util.Locale.ROOT, "%.2f", speed).replaceAll("0$", "") + "×");
+                + String.format(java.util.Locale.ROOT, "%.2f", speed).replaceAll("0$", "")
+                + "× · 按菜单键打开设置");
     }
 
     private void bind(int id, View.OnClickListener listener) {

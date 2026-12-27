@@ -124,7 +124,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         recyclerView.setBackgroundResource(R.drawable.tv_panel_bg);
         recyclerView.setItemAnimator(null);
         recyclerView.setClipToPadding(false);
-        recyclerView.setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.px20));
+        recyclerView.setPadding(0, 0, 14, (int) getResources().getDimension(R.dimen.px20));
         recyclerView.setLayoutManager(
                 new LinearLayoutManager(context) {
                     @Override
@@ -142,6 +142,11 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                                 int lastFocusable = count - 1;
                                 if (pos != RecyclerView.NO_POSITION
                                         && lastFocusable >= firstFocusable) {
+                                    if (direction == View.FOCUS_UP
+                                            && pos == firstFocusable + 1
+                                            && firstFocusable == 1) {
+                                        scrollToPosition(0);
+                                    }
                                     int target = -1;
                                     if (direction == View.FOCUS_UP && pos <= firstFocusable) {
                                         target = lastFocusable;
@@ -150,6 +155,10 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                                         target = firstFocusable;
                                     }
                                     if (target >= 0) {
+                                        if (target == firstFocusable && firstFocusable == 1) {
+                                            focusSettingRow(firstFocusable);
+                                            return focused;
+                                        }
                                         View targetView = findViewByPosition(target);
                                         if (targetView != null) {
                                             View clickable =
@@ -309,6 +318,30 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                 1);
     }
 
+    private void focusSettingRow(int position) {
+        if (position <= 1 && mainAdapter.getItemCount() > 1 && mainAdapter.getItemViewType(0) == 1) {
+            RecyclerFocus.cancel(recyclerView);
+            LinearLayoutManager lm = (LinearLayoutManager) recyclerView.getLayoutManager();
+            if (lm != null) lm.scrollToPositionWithOffset(0, 0);
+            else recyclerView.scrollToPosition(0);
+            recyclerView.post(
+                    () -> {
+                        if (!showing) return;
+                        LinearLayoutManager lm2 =
+                                (LinearLayoutManager) recyclerView.getLayoutManager();
+                        if (lm2 != null) lm2.scrollToPositionWithOffset(0, 0);
+                        RecyclerView.ViewHolder holder =
+                                recyclerView.findViewHolderForAdapterPosition(position);
+                        if (holder != null) {
+                            View target = holder.itemView.findViewById(R.id.click_view);
+                            (target == null ? holder.itemView : target).requestFocus();
+                        }
+                    });
+            return;
+        }
+        RecyclerFocus.request(recyclerView, position);
+    }
+
     private void render(MenuPage next) {
         page = next;
         menuLevel = next.level;
@@ -318,7 +351,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                     next.listener.onClick(view, position);
                 };
         mainAdapter.setItems(next.rows);
-        if (showing) RecyclerFocus.request(recyclerView, next.focusPosition);
+        if (showing) focusSettingRow(next.focusPosition);
     }
 
     private void open(MenuPage next) {
@@ -662,7 +695,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                                 @Override
                                 public void onAnimationEnd(Animator animation) {
                                     if (showing && !MyPlayerSettingView.this.hasFocus())
-                                        RecyclerFocus.request(recyclerView, page.focusPosition);
+                                        focusSettingRow(page.focusPosition);
                                 }
                             });
         } else {
