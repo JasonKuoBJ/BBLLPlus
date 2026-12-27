@@ -309,6 +309,15 @@ public final class PlaybackFragment extends Fragment
                         PlaybackFragment.this.coordinator.afterFinishAction = action;
                         PlaybackFragment.this.coordinator.f12284a0 = (action == 0);
                     }
+
+                    @Override
+                    public void onSettingPanelVisibilityChange(boolean showing) {
+                        if (f9701t0 != null && isAdded()) {
+                            float shift =
+                                    showing ? -getResources().getDimension(R.dimen.tv_panel_width) : 0f;
+                            f9701t0.animate().translationX(shift).setDuration(180).start();
+                        }
+                    }
                 });
         this.playerView.setOnVideoSettingChangeListener(new VideoActions());
         this.playerView.setControllerVisibilityListener(

@@ -68,10 +68,11 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
     private VideoCodecEnum currentVideoCodec = VideoCodecEnum.HEVC;
     private VideoQuality currentVideoQuality;
     private boolean dmAllowBottom, dmAllowTop, dmEnable = true, premiumMember, showing;
-    private boolean showBottomProgressBar = true, showTopRightClock = true;
+    private boolean showBottomProgressBar = true, showTopRightClock = true, repeatOne;
     private int afterFinishAction = 1;
     private static final List<String> AFTER_FINISH_OPTIONS =
             Arrays.asList("返回", "显示带封面的选集列表");
+    private static final List<String> REPEAT_MODE_OPTIONS = Arrays.asList("顺序播放", "单集循环");
     private int dmSpeedParam = 4, dmTextScaleParam = 40, screenPartParam = 1, menuLevel = 1;
     private final ArrayList<PlayerSettingModel> mainSettingList = new ArrayList<>();
     private final ArrayList<PlayerSettingModel> dmSettingList = new ArrayList<>();
@@ -85,6 +86,11 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
     private final Deque<MenuPage> parents = new ArrayDeque<>();
     private MenuPage page;
     private Runnable onClose;
+    private OnVisibilityChangeListener onVisibilityChange;
+
+    public interface OnVisibilityChangeListener {
+        void onVisibilityChange(boolean showing);
+    }
 
     private static final class MenuPage {
         final List<PlayerSettingModel> rows;
@@ -114,7 +120,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         recyclerView =
                 (RecyclerView)
                         LayoutInflater.from(context)
-                                .inflate(R.layout.view_recycler_view, this, false);
+                                .inflate(R.layout.view_setting_recycler_view, this, false);
         recyclerView.setBackgroundResource(R.drawable.tv_panel_bg);
         recyclerView.setItemAnimator(null);
         recyclerView.setClipToPadding(false);
@@ -199,6 +205,12 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                         R.string.player_setting_after_finish,
                         AFTER_FINISH_OPTIONS.get(1),
                         R.drawable.icon_list,
+                        0));
+        mainSettingList.add(
+                row(
+                        R.string.play_order,
+                        REPEAT_MODE_OPTIONS.get(0),
+                        R.drawable.icon_order_all_play,
                         0));
         dmSettingList.add(row(R.string.dm_setting, "", 0, 1));
         for (int title :
@@ -288,6 +300,9 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                             break;
                         case 10:
                             showAfterFinishAction();
+                            break;
+                        case 11:
+                            showRepeatModeMenu();
                             break;
                     }
                 },
@@ -459,6 +474,20 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                 });
     }
 
+    public void showRepeatModeMenu() {
+        choices(
+                R.string.play_order,
+                REPEAT_MODE_OPTIONS,
+                REPEAT_MODE_OPTIONS.get(repeatOne ? 1 : 0),
+                value -> value,
+                index -> {
+                    boolean loopOne = index == 1;
+                    setRepeatOne(loopOne);
+                    if (onPlayerSettingInnerChange != null)
+                        onPlayerSettingInnerChange.onRepeatModeChange(loopOne);
+                });
+    }
+
     private void toggle(int title, boolean current, BooleanChoice change) {
         change.accept(!current);
     }
@@ -589,6 +618,10 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         onClose = listener;
     }
 
+    public void setOnVisibilityChangeListener(OnVisibilityChangeListener listener) {
+        onVisibilityChange = listener;
+    }
+
     public void onBack() {
         if (parents.isEmpty()) showHide(false);
         else render(parents.pop());
@@ -604,6 +637,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         animate().cancel();
         boolean wasVisible = getVisibility() == VISIBLE;
         showing = show;
+        if (onVisibilityChange != null) onVisibilityChange.onVisibilityChange(show);
         if (show) {
             if (!wasVisible) {
                 setTranslationX(panelTravel());
@@ -859,6 +893,17 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             this.mainSettingList.get(10).setShowValue(label);
             if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
                 this.mainAdapter.updateValue(10, label);
+            }
+        }
+    }
+
+    public final void setRepeatOne(boolean repeatOne) {
+        this.repeatOne = repeatOne;
+        String label = REPEAT_MODE_OPTIONS.get(repeatOne ? 1 : 0);
+        if (this.mainSettingList.size() > 11) {
+            this.mainSettingList.get(11).setShowValue(label);
+            if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
+                this.mainAdapter.updateValue(11, label);
             }
         }
     }

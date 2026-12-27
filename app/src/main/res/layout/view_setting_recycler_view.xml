@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.recyclerview.widget.RecyclerView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/recyclerView"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:descendantFocusability="afterDescendants"
+    android:fadeScrollbars="false"
+    android:paddingStart="@dimen/px10"
+    android:paddingEnd="16px"
+    android:paddingBottom="@dimen/px50"
+    android:scrollbarSize="6px"
+    android:scrollbarStyle="insideOverlay"
+    android:scrollbarThumbVertical="@drawable/tv_scrollbar_thumb"
+    android:scrollbarTrackVertical="@drawable/tv_scrollbar_track"
+    android:scrollbars="vertical" />

@@ -54,6 +54,8 @@ public class MyPlayerView extends FrameLayout {
         void onTopRightClockChange(boolean enabled);
 
         void onAfterFinishActionChange(int action);
+
+        void onSettingPanelVisibilityChange(boolean showing);
     }
 
     private final PlayerView videoView;
@@ -146,6 +148,11 @@ public class MyPlayerView extends FrameLayout {
                 () -> {
                     requestFocus();
                     controller.restoreActionFocus();
+                });
+        settingView.setOnVisibilityChangeListener(
+                showing -> {
+                    if (displayOptionChange != null)
+                        displayOptionChange.onSettingPanelVisibilityChange(showing);
                 });
         settingView.setId(R.id.setting_view);
         settingView.setVisibility(GONE);
@@ -300,6 +307,13 @@ public class MyPlayerView extends FrameLayout {
                                 .apply();
                         if (displayOptionChange != null)
                             displayOptionChange.onAfterFinishActionChange(action);
+                    }
+
+                    public void onRepeatModeChange(boolean repeatOne) {
+                        if (player != null) {
+                            player.setRepeatMode(
+                                    repeatOne ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
+                        }
                     }
                 });
         setupDmConfig();
@@ -867,6 +881,9 @@ public class MyPlayerView extends FrameLayout {
     }
 
     public void showHideSettingView(boolean show) {
+        if (show && player != null) {
+            settingView.setRepeatOne(player.getRepeatMode() == Player.REPEAT_MODE_ONE);
+        }
         settingView.showHide(show);
     }
 

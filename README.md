@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.155 更新内容](#v02155-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.156 更新内容](#v02156-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,13 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.156 更新内容
+
+- **精简播放底栏按钮**：移除底栏中的「评论」「字幕」「播放顺序」「关闭」按钮；评论保留通过**双下键**快捷唤出，退出播放统一通过**双击返回键**实现。
+- **右侧设置栏新增「播放顺序」**：按遥控器菜单键呼出的右侧设置栏新增「播放顺序」（顺序播放 / 单集循环），字幕选项亦完整保留在右侧设置栏中。
+- **解决设置栏与右上角时钟重叠**：打开右侧设置栏时，右上角 24 小时时钟自动平滑左移避让设置面板，关闭后恢复原位（开关时钟仍可实时预览）。
+- **右侧设置栏新增滚动条**：设置项超出屏幕高度时自动显示粉色垂直滚动条，翻页位置一目了然。
 
 ## v0.2.155 更新内容
 

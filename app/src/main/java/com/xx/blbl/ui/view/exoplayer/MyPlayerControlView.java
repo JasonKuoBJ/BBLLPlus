@@ -520,7 +520,13 @@ public class MyPlayerControlView extends PlayerControlView {
     }
 
     public void showHideCommentsButton(boolean show) {
-        visible(R.id.button_comments, show);
+        visible(R.id.button_comments, false);
+    }
+
+    public boolean openComments() {
+        if (videoSettings == null) return false;
+        videoSettings.onButtonClick(6);
+        return true;
     }
 
     public void showHideShareButton(boolean show) {
@@ -563,11 +569,11 @@ public class MyPlayerControlView extends PlayerControlView {
     }
 
     public void showHideRepeatButton(boolean show) {
-        visible(R.id.button_repeat, show);
+        visible(R.id.button_repeat, false);
     }
 
     public void showHideSubtitleButton(boolean show) {
-        visible(R.id.button_subtitle, show);
+        visible(R.id.button_subtitle, false);
     }
 
     public void showSettingButton(boolean show) {

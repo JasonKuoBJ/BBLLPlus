@@ -11,12 +11,12 @@ import java.util.List;
 /** The remote's explicit path between the time bar and visible player actions. */
 final class PlayerFocusNavigator {
     private static final int[] ACTIONS = {
-        R.id.button_play, R.id.button_more, R.id.button_comments, R.id.button_share,
+        R.id.button_play, R.id.button_more, R.id.button_share,
         R.id.button_previous, R.id.button_next,
         R.id.button_rewind, R.id.button_fast_forward, R.id.button_dm_switch,
         R.id.button_choose_episode,
-        R.id.button_up_info, R.id.button_subtitle, R.id.button_related,
-        R.id.button_repeat, R.id.button_live_settings, R.id.button_restart, R.id.button_close
+        R.id.button_up_info, R.id.button_related,
+        R.id.button_live_settings, R.id.button_restart
     };
     private final MyPlayerControlView controls;
     private View lastAction;
@@ -101,9 +101,9 @@ final class PlayerFocusNavigator {
                 lastAction.requestFocus();
             }
         } else if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
-            View comments = controls.findViewById(R.id.button_comments);
-            if (available(comments)) {
-                comments.performClick();
+            View live = controls.findViewById(R.id.button_live_settings);
+            boolean isLive = live != null && live.getVisibility() == View.VISIBLE;
+            if (!isLive && controls.openComments()) {
                 return true;
             }
             androidx.media3.common.Player player = controls.getPlayer();

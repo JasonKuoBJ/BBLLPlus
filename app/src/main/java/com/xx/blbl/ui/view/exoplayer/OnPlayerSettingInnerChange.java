@@ -24,4 +24,6 @@ public interface OnPlayerSettingInnerChange {
     void onShowTopRightClockChange(boolean enabled);
 
     void onAfterFinishActionChange(int action);
+
+    void onRepeatModeChange(boolean repeatOne);
 }
