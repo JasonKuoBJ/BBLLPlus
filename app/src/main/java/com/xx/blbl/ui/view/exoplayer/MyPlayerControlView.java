@@ -152,6 +152,8 @@ public class MyPlayerControlView extends PlayerControlView {
         bindAction(R.id.button_choose_episode, 0);
         bindAction(R.id.button_up_info, 1);
         bindAction(R.id.button_more, 2);
+        bindAction(R.id.button_comments, 6);
+        bindAction(R.id.button_share, 7);
         bindAction(R.id.button_related, 3);
         bindAction(R.id.button_close, 4);
         bindAction(R.id.button_restart, 5);
@@ -504,6 +506,25 @@ public class MyPlayerControlView extends PlayerControlView {
 
     public void setTitle(String text) {
         if (textTitle != null) textTitle.setText(text);
+    }
+
+    public void setVideoStats(String stats) {
+        TextView statsView = findViewById(R.id.text_video_stats);
+        if (statsView == null) return;
+        if (stats == null || stats.isEmpty()) {
+            statsView.setVisibility(View.GONE);
+        } else {
+            statsView.setText(stats);
+            statsView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    public void showHideCommentsButton(boolean show) {
+        visible(R.id.button_comments, show);
+    }
+
+    public void showHideShareButton(boolean show) {
+        visible(R.id.button_share, show);
     }
 
     public void setShowHideOwnerButton(boolean show) {

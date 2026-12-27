@@ -796,6 +796,18 @@ public class MyPlayerView extends FrameLayout {
         controller.setSubTitle(title);
     }
 
+    public void setVideoStats(String stats) {
+        controller.setVideoStats(stats);
+    }
+
+    public void showHideCommentsButton(boolean show) {
+        controller.showHideCommentsButton(show);
+    }
+
+    public void showHideShareButton(boolean show) {
+        controller.showHideShareButton(show);
+    }
+
     public void setShowMultiWindowTimeBar(boolean show) {
         controller.setShowMultiWindowTimeBar(show);
     }

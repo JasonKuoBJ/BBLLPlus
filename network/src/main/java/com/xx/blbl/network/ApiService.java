@@ -79,6 +79,17 @@ public interface ApiService {
     Call<Base2Response<CheckUserSeriesResult>> checkSeriesUserStat(
             @Query("season_id") Long l7, @Query("ep_id") Long l8, @Query("ts") long j7);
 
+    @GET("x/v2/reply/wbi/main")
+    Call<okhttp3.ResponseBody> getVideoRepliesWbi(@QueryMap Map<String, String> map);
+
+    @GET("x/v2/reply")
+    Call<okhttp3.ResponseBody> getVideoRepliesLegacy(
+            @Query("type") int type,
+            @Query("oid") long oid,
+            @Query("pn") int page,
+            @Query("ps") int pageSize,
+            @Query("sort") int sort);
+
     @GET
     Call<BaseResponse<SignInResultModel>> checkSignInResult(
             @Url String str, @Query("qrcode_key") String str2);

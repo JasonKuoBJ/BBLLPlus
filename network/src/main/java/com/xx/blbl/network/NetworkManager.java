@@ -1059,6 +1059,84 @@ public final class NetworkManager {
                 .enqueue(new ResponseCallback<>(callback));
     }
 
+    public final void getVideoReplies(
+            long oid,
+            int page,
+            String paginationStr,
+            final NetResultCallback<String> callback) {
+        Intrinsics.checkNotNullParameter(callback, "callback");
+        HashMap<String, String> map = new HashMap<>();
+        map.put("type", "1");
+        map.put("oid", String.valueOf(oid));
+        map.put("mode", "3");
+        map.put(
+                "pagination_str",
+                (paginationStr != null && !paginationStr.isEmpty())
+                        ? paginationStr
+                        : "{\"offset\":\"\"}");
+        map.put("plat", "1");
+        map.put("web_location", "1315875");
+        final Runnable fallback =
+                () ->
+                        this.netService
+                                .getVideoRepliesLegacy(1, oid, Math.max(1, page), 20, 2)
+                                .enqueue(
+                                        new Callback<ResponseBody>() {
+                                            @Override
+                                            public void onResponse(
+                                                    Call<ResponseBody> c2,
+                                                    retrofit2.Response<ResponseBody> r2) {
+                                                try {
+                                                    String b2 =
+                                                            r2.isSuccessful() && r2.body() != null
+                                                                    ? r2.body().string()
+                                                                    : null;
+                                                    if (b2 != null) callback.onResponse(b2);
+                                                    else
+                                                        callback.onFailure(
+                                                                new IOException(
+                                                                        "HTTP " + r2.code()));
+                                                } catch (Exception e) {
+                                                    callback.onFailure(e);
+                                                }
+                                            }
+
+                                            @Override
+                                            public void onFailure(
+                                                    Call<ResponseBody> c2, Throwable t2) {
+                                                callback.onFailure(t2);
+                                            }
+                                        });
+        this.netService
+                .getVideoRepliesWbi(
+                        this.wbiGenerator.generatorWbi(map, this.wbiImageKey, this.wbiSubKey))
+                .enqueue(
+                        new Callback<ResponseBody>() {
+                            @Override
+                            public void onResponse(
+                                    Call<ResponseBody> call,
+                                    retrofit2.Response<ResponseBody> response) {
+                                try {
+                                    String body =
+                                            response.isSuccessful() && response.body() != null
+                                                    ? response.body().string()
+                                                    : null;
+                                    if (body != null && body.contains("\"code\":0")) {
+                                        callback.onResponse(body);
+                                        return;
+                                    }
+                                } catch (Exception ignored) {
+                                }
+                                fallback.run();
+                            }
+
+                            @Override
+                            public void onFailure(Call<ResponseBody> call, Throwable t) {
+                                fallback.run();
+                            }
+                        });
+    }
+
     public final void getVideoDetail(
             Long l7, String str, final NetResultCallback<BaseResponse<VideoDetailModel>> callback) {
         Intrinsics.checkNotNullParameter(callback, "callback");

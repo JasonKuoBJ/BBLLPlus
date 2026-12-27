@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.154 更新内容](#v02154-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.155 更新内容](#v02155-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,12 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.155 更新内容
+
+- **播放页新增看评论功能**：底栏新增「评论」按钮；按方向下键唤出底栏后，**再次按方向下键**即可打开热门评论并自动暂停播放。评论页支持遥控器上下方向键翻页浏览（纯浏览模式，含置顶与热门子回复），按返回键自动恢复视频播放。
+- **播放底栏展示视频数据**：底栏标题下方新增当前视频的**播放量、点赞、投币、收藏**统计数据。
+- **新增微信扫码分享**：底栏新增「微信分享」按钮，点击后暂停播放并生成当前视频/直播间的微信分享二维码，扫码即可转发好友或朋友圈，按返回键继续播放。
 
 ## v0.2.154 更新内容
 

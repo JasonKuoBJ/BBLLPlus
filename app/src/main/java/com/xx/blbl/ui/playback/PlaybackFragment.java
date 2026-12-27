@@ -628,6 +628,8 @@ public final class PlaybackFragment extends Fragment
         pendingPlayback = false;
         this.playerView.showHideLiveSettingButton(false);
         this.playerView.showSettingButton(true);
+        this.playerView.showHideCommentsButton(true);
+        this.playerView.showHideShareButton(true);
         ArrayList<VideoQuality> qualities = new ArrayList<>();
         if (info.getAccept_quality() != null)
             for (Integer value : info.getAccept_quality())
@@ -745,6 +747,9 @@ public final class PlaybackFragment extends Fragment
         view.showHideNextPrevious(false);
         view.showHideRelatedButton(false);
         view.showHideRepeatButton(false);
+        view.showHideCommentsButton(false);
+        view.showHideShareButton(true);
+        view.setVideoStats(null);
         view.showHideLiveSettingButton(true);
         VideoModel video = this.coordinator.video;
         if (video != null) {
@@ -1161,6 +1166,22 @@ public final class PlaybackFragment extends Fragment
                 suffix,
                 video.getStat() == null ? null : video.getStat().getView(),
                 video.getPubdate() != 0 ? video.getPubdate() : video.getPub_time());
+        if (this.playerView != null) {
+            VideoStatModel stat = video.getStat();
+            if (stat != null) {
+                this.playerView.setVideoStats(
+                        "播放 "
+                                + DisplayFormat.f(stat.getView())
+                                + "  ·  点赞 "
+                                + DisplayFormat.f(stat.getLike())
+                                + "  ·  投币 "
+                                + DisplayFormat.f(stat.getCoin())
+                                + "  ·  收藏 "
+                                + DisplayFormat.f(stat.getFavorite()));
+            } else {
+                this.playerView.setVideoStats(null);
+            }
+        }
     }
 
     public void updateEpisodeHeader() {
@@ -1516,6 +1537,505 @@ public final class PlaybackFragment extends Fragment
         RecyclerFocus.request(grid, focusPos);
     }
 
+    private static final class CommentEntry {
+        final long rpid;
+        final String author;
+        final String avatar;
+        final String content;
+        final String meta;
+        final String subReplies;
+
+        CommentEntry(
+                long rpid,
+                String author,
+                String avatar,
+                String content,
+                String meta,
+                String subReplies) {
+            this.rpid = rpid;
+            this.author = author;
+            this.avatar = avatar;
+            this.content = content;
+            this.meta = meta;
+            this.subReplies = subReplies;
+        }
+    }
+
+    private CommentEntry parseCommentItem(org.json.JSONObject obj, boolean pinned) {
+        if (obj == null) return null;
+        long rpid = obj.optLong("rpid", 0L);
+        org.json.JSONObject member = obj.optJSONObject("member");
+        String uname = member != null ? member.optString("uname", "匿名用户") : "匿名用户";
+        if (pinned) uname = "[置顶] " + uname;
+        String avatar = member != null ? member.optString("avatar", "") : "";
+        org.json.JSONObject contentObj = obj.optJSONObject("content");
+        String message = contentObj != null ? contentObj.optString("message", "").trim() : "";
+        if (TextUtils.isEmpty(message)) return null;
+        long ctime = obj.optLong("ctime", 0L);
+        long likes = obj.optLong("like", 0L);
+        StringBuilder meta = new StringBuilder();
+        if (likes > 0) meta.append("赞 ").append(DisplayFormat.f(likes));
+        if (ctime > 0) {
+            if (meta.length() > 0) meta.append("  ·  ");
+            Date date = new Date(ctime * 1000L);
+            String fmt =
+                    date.getYear() == new Date().getYear() ? "MM-dd HH:mm" : "yyyy-MM-dd";
+            meta.append(new SimpleDateFormat(fmt, Locale.CHINA).format(date));
+        }
+        StringBuilder subs = new StringBuilder();
+        org.json.JSONArray replies = obj.optJSONArray("replies");
+        if (replies != null && replies.length() > 0) {
+            int maxSubs = Math.min(3, replies.length());
+            for (int i = 0; i < maxSubs; i++) {
+                org.json.JSONObject sub = replies.optJSONObject(i);
+                if (sub == null) continue;
+                org.json.JSONObject subMember = sub.optJSONObject("member");
+                org.json.JSONObject subContent = sub.optJSONObject("content");
+                String subName = subMember != null ? subMember.optString("uname", "") : "";
+                String subMsg =
+                        subContent != null ? subContent.optString("message", "").trim() : "";
+                if (TextUtils.isEmpty(subMsg)) continue;
+                if (subs.length() > 0) subs.append('\n');
+                if (!TextUtils.isEmpty(subName)) subs.append(subName).append("：");
+                subs.append(subMsg);
+            }
+        }
+        return new CommentEntry(rpid, uname, avatar, message, meta.toString(), subs.toString());
+    }
+
+    private void showCommentsDialog() {
+        PlaybackCoordinator state = this.coordinator;
+        VideoModel video = state.video;
+        if (!q() || getContext() == null || video == null || state.f12278V == 2) return;
+        long oid = video.getAid();
+        if (oid <= 0 && !TextUtils.isEmpty(video.getBvid())) {
+            try {
+                oid = com.xx.blbl.platform.VideoIdConverter.toAid(video.getBvid());
+            } catch (Exception ignored) {
+            }
+        }
+        if (oid <= 0) {
+            toast("暂无法获取该视频评论");
+            return;
+        }
+        boolean resume = this.player != null && this.player.getPlayWhenReady();
+        if (this.player != null) this.player.pause();
+
+        AppCompatDialog dialog = new AppCompatDialog(requireContext(), R.style.DialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout root = new LinearLayout(requireContext());
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundResource(R.drawable.related_overlay_bg);
+        int padH = getResources().getDimensionPixelSize(R.dimen.px40);
+        int padV = getResources().getDimensionPixelSize(R.dimen.px30);
+        root.setPadding(padH, padV, padH, padV);
+
+        LinearLayout headerRow = new LinearLayout(requireContext());
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        headerRow.setPadding(8, 0, 8, 20);
+
+        TextView titleView = new TextView(requireContext());
+        titleView.setText("热门评论");
+        titleView.setTextColor(0xFFFFFFFF);
+        titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 34);
+        headerRow.addView(
+                titleView,
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView hintView = new TextView(requireContext());
+        hintView.setText("上下键翻页 · 返回键继续播放");
+        hintView.setTextColor(0xFFACB7CC);
+        hintView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 22);
+        headerRow.addView(hintView);
+        root.addView(headerRow);
+
+        TextView statusView = new TextView(requireContext());
+        statusView.setText("正在加载评论…");
+        statusView.setTextColor(0xFFD6DFEF);
+        statusView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 26);
+        statusView.setGravity(android.view.Gravity.CENTER);
+        statusView.setPadding(0, 40, 0, 40);
+        root.addView(statusView);
+
+        ArrayList<CommentEntry> items = new ArrayList<>();
+        HashSet<Long> seenIds = new HashSet<>();
+        RecyclerView list = new RecyclerView(requireContext());
+        LinearLayoutManager lm =
+                new LinearLayoutManager(requireContext()) {
+                    @Override
+                    public View onInterceptFocusSearch(View focused, int direction) {
+                        if (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) {
+                            return focused;
+                        }
+                        if (direction == View.FOCUS_DOWN || direction == View.FOCUS_UP) {
+                            View itemView = findContainingItemView(focused);
+                            if (itemView != null) {
+                                int pos = getPosition(itemView);
+                                int count = getItemCount();
+                                if (pos != RecyclerView.NO_POSITION && count > 0) {
+                                    int target = direction == View.FOCUS_DOWN ? pos + 1 : pos - 1;
+                                    if (target < 0 || target >= count) return focused;
+                                    if (findViewByPosition(target) == null) {
+                                        scrollToPosition(target);
+                                        return focused;
+                                    }
+                                }
+                            }
+                        }
+                        return super.onInterceptFocusSearch(focused, direction);
+                    }
+                };
+        list.setLayoutManager(lm);
+        RecyclerView.Adapter<RecyclerView.ViewHolder> adapter =
+                new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                    @Override
+                    public int getItemCount() {
+                        return items.size();
+                    }
+
+                    @Override
+                    public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+                        View v =
+                                LayoutInflater.from(parent.getContext())
+                                        .inflate(R.layout.cell_comment_item, parent, false);
+                        return new RecyclerView.ViewHolder(v) {};
+                    }
+
+                    @Override
+                    public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+                        CommentEntry entry = items.get(position);
+                        AppCompatImageView avatar = holder.itemView.findViewById(R.id.image_avatar);
+                        AppCompatTextView author = holder.itemView.findViewById(R.id.text_author);
+                        AppCompatTextView meta = holder.itemView.findViewById(R.id.text_meta);
+                        AppCompatTextView content = holder.itemView.findViewById(R.id.text_content);
+                        AppCompatTextView subs =
+                                holder.itemView.findViewById(R.id.text_sub_replies);
+                        author.setText(entry.author);
+                        meta.setText(entry.meta);
+                        content.setText(entry.content);
+                        if (!TextUtils.isEmpty(entry.avatar)) {
+                            ImageLoader.loadAvatar(entry.avatar, avatar);
+                        } else {
+                            avatar.setImageResource(R.mipmap.default_avatar);
+                        }
+                        if (!TextUtils.isEmpty(entry.subReplies)) {
+                            subs.setText(entry.subReplies);
+                            subs.setVisibility(View.VISIBLE);
+                        } else {
+                            subs.setVisibility(View.GONE);
+                        }
+                    }
+                };
+        list.setAdapter(adapter);
+        root.addView(
+                list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        final long targetOid = oid;
+        final boolean[] loading = {false};
+        final boolean[] hasMore = {true};
+        final int[] nextPage = {1};
+        final String[] nextPaginationStr = {"{\"offset\":\"\"}"};
+
+        final Runnable[] loadMoreHolder = new Runnable[1];
+        loadMoreHolder[0] =
+                () -> {
+                    if (loading[0] || !hasMore[0] || !dialog.isShowing()) return;
+                    loading[0] = true;
+                    int page = nextPage[0];
+                    String pagination = nextPaginationStr[0];
+                    state.network()
+                            .getVideoReplies(
+                                    targetOid,
+                                    page,
+                                    pagination,
+                                    new NetResultCallback<String>() {
+                                        @Override
+                                        public void onResponse(String raw) {
+                                            playbackHandler.post(
+                                                    () -> {
+                                                        loading[0] = false;
+                                                        if (!dialog.isShowing() || !q()) return;
+                                                        try {
+                                                            org.json.JSONObject rootJson =
+                                                                    new org.json.JSONObject(raw);
+                                                            if (rootJson.optInt("code", -1) != 0) {
+                                                                hasMore[0] = false;
+                                                                if (items.isEmpty()) {
+                                                                    statusView.setText(
+                                                                            "评论加载失败："
+                                                                                    + rootJson.optString(
+                                                                                            "message",
+                                                                                            "请稍后重试"));
+                                                                    statusView.setVisibility(
+                                                                            View.VISIBLE);
+                                                                }
+                                                                return;
+                                                            }
+                                                            org.json.JSONObject data =
+                                                                    rootJson.optJSONObject("data");
+                                                            if (data == null) {
+                                                                hasMore[0] = false;
+                                                                return;
+                                                            }
+                                                            org.json.JSONObject cursor =
+                                                                    data.optJSONObject("cursor");
+                                                            org.json.JSONObject pageObj =
+                                                                    data.optJSONObject("page");
+                                                            long totalCount =
+                                                                    cursor != null
+                                                                            ? cursor.optLong(
+                                                                                    "all_count", 0L)
+                                                                            : (pageObj != null
+                                                                                    ? pageObj.optLong(
+                                                                                            "count",
+                                                                                            0L)
+                                                                                    : 0L);
+                                                            if (totalCount > 0) {
+                                                                titleView.setText(
+                                                                        "热门评论 ("
+                                                                                + DisplayFormat.f(
+                                                                                        totalCount)
+                                                                                + ")");
+                                                            }
+                                                            int added = 0;
+                                                            if (page == 1) {
+                                                                org.json.JSONObject top =
+                                                                        data.optJSONObject("top");
+                                                                if (top != null) {
+                                                                    CommentEntry pinned =
+                                                                            parseCommentItem(
+                                                                                    top.optJSONObject(
+                                                                                            "upper"),
+                                                                                    true);
+                                                                    if (pinned != null
+                                                                            && (pinned.rpid == 0L
+                                                                                    || seenIds.add(
+                                                                                            pinned.rpid))) {
+                                                                        items.add(pinned);
+                                                                        added++;
+                                                                    }
+                                                                }
+                                                            }
+                                                            org.json.JSONArray replies =
+                                                                    data.optJSONArray("replies");
+                                                            if (replies != null) {
+                                                                for (int i = 0;
+                                                                        i < replies.length();
+                                                                        i++) {
+                                                                    CommentEntry entry =
+                                                                            parseCommentItem(
+                                                                                    replies.optJSONObject(
+                                                                                            i),
+                                                                                    false);
+                                                                    if (entry != null
+                                                                            && (entry.rpid == 0L
+                                                                                    || seenIds.add(
+                                                                                            entry.rpid))) {
+                                                                        items.add(entry);
+                                                                        added++;
+                                                                    }
+                                                                }
+                                                            }
+                                                            if (cursor != null) {
+                                                                boolean isEnd =
+                                                                        cursor.optBoolean(
+                                                                                "is_end", false);
+                                                                org.json.JSONObject pagReply =
+                                                                        cursor.optJSONObject(
+                                                                                "pagination_reply");
+                                                                String offset =
+                                                                        pagReply != null
+                                                                                ? pagReply.optString(
+                                                                                        "next_offset",
+                                                                                        "")
+                                                                                : "";
+                                                                if (isEnd
+                                                                        || TextUtils.isEmpty(
+                                                                                offset)) {
+                                                                    hasMore[0] = false;
+                                                                } else {
+                                                                    org.json.JSONObject nextObj =
+                                                                            new org.json.JSONObject();
+                                                                    nextObj.put("offset", offset);
+                                                                    nextPaginationStr[0] =
+                                                                            nextObj.toString();
+                                                                }
+                                                            } else if (added == 0) {
+                                                                hasMore[0] = false;
+                                                            }
+                                                            nextPage[0] = page + 1;
+                                                            if (items.isEmpty()) {
+                                                                statusView.setText("暂无评论");
+                                                                statusView.setVisibility(
+                                                                        View.VISIBLE);
+                                                            } else {
+                                                                statusView.setVisibility(View.GONE);
+                                                                int startPos =
+                                                                        items.size() - added;
+                                                                if (startPos == 0) {
+                                                                    adapter.notifyDataSetChanged();
+                                                                    RecyclerFocus.request(list, 0);
+                                                                } else if (added > 0) {
+                                                                    adapter.notifyItemRangeInserted(
+                                                                            startPos, added);
+                                                                }
+                                                            }
+                                                        } catch (Exception e) {
+                                                            hasMore[0] = false;
+                                                            if (items.isEmpty()) {
+                                                                statusView.setText("评论解析失败");
+                                                                statusView.setVisibility(
+                                                                        View.VISIBLE);
+                                                            }
+                                                        }
+                                                    });
+                                        }
+
+                                        @Override
+                                        public void onFailure(Throwable error) {
+                                            playbackHandler.post(
+                                                    () -> {
+                                                        loading[0] = false;
+                                                        if (!dialog.isShowing() || !q()) return;
+                                                        if (items.isEmpty()) {
+                                                            statusView.setText("评论加载失败，请检查网络");
+                                                            statusView.setVisibility(View.VISIBLE);
+                                                        }
+                                                    });
+                                        }
+                                    });
+                };
+
+        list.addOnScrollListener(
+                new RecyclerView.OnScrollListener() {
+                    @Override
+                    public void onScrolled(RecyclerView rv, int dx, int dy) {
+                        if (!loading[0]
+                                && hasMore[0]
+                                && lm.getItemCount() > 0
+                                && lm.findLastVisibleItemPosition() >= lm.getItemCount() - 4) {
+                            loadMoreHolder[0].run();
+                        }
+                    }
+                });
+
+        resumeAfterDialog(dialog, resume);
+        dialog.setContentView(root);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+        dialog.show();
+        loadMoreHolder[0].run();
+    }
+
+    private void showShareQrDialog() {
+        PlaybackCoordinator state = this.coordinator;
+        VideoModel video = state.video;
+        if (!q() || getContext() == null || video == null) return;
+        String shareUrl;
+        if (state.f12278V == 2) {
+            shareUrl = "https://live.bilibili.com/" + video.getAid();
+        } else if (!TextUtils.isEmpty(video.getBvid())) {
+            shareUrl = "https://www.bilibili.com/video/" + video.getBvid();
+        } else if (video.getAid() > 0) {
+            shareUrl = "https://www.bilibili.com/video/av" + video.getAid();
+        } else {
+            toast("暂无法生成分享链接");
+            return;
+        }
+
+        boolean resume = this.player != null && this.player.getPlayWhenReady();
+        if (this.player != null) this.player.pause();
+
+        AppCompatDialog dialog = new AppCompatDialog(requireContext(), R.style.DialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout root = new LinearLayout(requireContext());
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        root.setBackgroundResource(R.drawable.dialog_background);
+        int pad = getResources().getDimensionPixelSize(R.dimen.px40);
+        root.setPadding(pad, pad, pad, pad);
+
+        TextView title = new TextView(requireContext());
+        title.setText("微信扫码分享");
+        title.setTextColor(0xFFFFFFFF);
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 34);
+        title.setGravity(android.view.Gravity.CENTER);
+        root.addView(title);
+
+        ImageView qrView = new ImageView(requireContext());
+        int qrSize = getResources().getDimensionPixelSize(R.dimen.px400);
+        LinearLayout.LayoutParams qrParams = new LinearLayout.LayoutParams(qrSize, qrSize);
+        qrParams.topMargin = 24;
+        qrParams.bottomMargin = 20;
+        qrView.setBackgroundColor(0xFFFFFFFF);
+        qrView.setPadding(16, 16, 16, 16);
+        try {
+            Map<com.google.zxing.EncodeHintType, Object> hints = new HashMap<>();
+            hints.put(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8");
+            hints.put(com.google.zxing.EncodeHintType.MARGIN, 1);
+            com.google.zxing.common.BitMatrix matrix =
+                    new com.google.zxing.qrcode.QRCodeWriter()
+                            .encode(
+                                    shareUrl,
+                                    com.google.zxing.BarcodeFormat.QR_CODE,
+                                    400,
+                                    400,
+                                    hints);
+            int w = matrix.getWidth();
+            int h = matrix.getHeight();
+            int[] pixels = new int[w * h];
+            for (int y = 0; y < h; y++) {
+                int offset = y * w;
+                for (int x = 0; x < w; x++) {
+                    pixels[offset + x] = matrix.get(x, y) ? 0xFF000000 : 0xFFFFFFFF;
+                }
+            }
+            android.graphics.Bitmap bmp =
+                    android.graphics.Bitmap.createBitmap(
+                            w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            bmp.setPixels(pixels, 0, w, 0, 0, w, h);
+            qrView.setImageBitmap(bmp);
+        } catch (Exception e) {
+            toast("二维码生成失败");
+            if (resume && this.player != null) this.player.play();
+            return;
+        }
+        root.addView(qrView, qrParams);
+
+        if (!TextUtils.isEmpty(video.getTitle())) {
+            TextView videoTitle = new TextView(requireContext());
+            videoTitle.setText(video.getTitle());
+            videoTitle.setTextColor(0xFFF2F4FA);
+            videoTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 24);
+            videoTitle.setMaxLines(2);
+            videoTitle.setEllipsize(TextUtils.TruncateAt.END);
+            videoTitle.setGravity(android.view.Gravity.CENTER);
+            LinearLayout.LayoutParams titleParams =
+                    new LinearLayout.LayoutParams(
+                            getResources().getDimensionPixelSize(R.dimen.px500),
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+            titleParams.bottomMargin = 12;
+            root.addView(videoTitle, titleParams);
+        }
+
+        TextView tip = new TextView(requireContext());
+        tip.setText("打开微信「扫一扫」，即可转发给好友或分享到朋友圈\n按返回键继续播放");
+        tip.setTextColor(0xFFACB7CC);
+        tip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 22);
+        tip.setGravity(android.view.Gravity.CENTER);
+        root.addView(tip);
+
+        resumeAfterDialog(dialog, resume);
+        dialog.setContentView(root);
+        dialog.show();
+    }
+
     private void chooseEpisode() {
         PlaybackCoordinator state = this.coordinator;
         if (!q() || state.video == null) return;
@@ -1592,6 +2112,10 @@ public final class PlaybackFragment extends Fragment
                 PlaybackFragment.this.player.seekTo(0);
                 PlaybackFragment.this.player.play();
                 PlaybackFragment.this.playerView.showController();
+            } else if (action == 6) {
+                showCommentsDialog();
+            } else if (action == 7) {
+                showShareQrDialog();
             } else if (action == -1 && PlaybackFragment.this.coordinator.video != null) {
                 VideoInfoDialog dialog = new VideoInfoDialog(requireContext());
                 dialog.i(PlaybackFragment.this.coordinator.video);

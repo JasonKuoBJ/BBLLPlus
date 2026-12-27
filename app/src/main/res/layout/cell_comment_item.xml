@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/click_view"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="14px"
+    android:background="@drawable/tv_setting_row"
+    android:clickable="false"
+    android:focusable="true"
+    android:paddingStart="24px"
+    android:paddingTop="18px"
+    android:paddingEnd="24px"
+    android:paddingBottom="18px">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/image_avatar"
+        android:layout_width="56px"
+        android:layout_height="56px"
+        android:scaleType="centerCrop"
+        android:src="@mipmap/default_avatar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/text_author"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="18px"
+        android:layout_marginEnd="16px"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="#FFD6E3"
+        android:textSize="24px"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toStartOf="@id/text_meta"
+        app:layout_constraintStart_toEndOf="@id/image_avatar"
+        app:layout_constraintTop_toTopOf="@id/image_avatar" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/text_meta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:singleLine="true"
+        android:textColor="@color/tv_muted"
+        android:textSize="21px"
+        app:layout_constraintBaseline_toBaselineOf="@id/text_author"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/text_content"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="18px"
+        android:layout_marginTop="8px"
+        android:lineSpacingMultiplier="1.2"
+        android:textColor="#F5F7FA"
+        android:textSize="26px"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/image_avatar"
+        app:layout_constraintTop_toBottomOf="@id/text_author" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/text_sub_replies"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="18px"
+        android:layout_marginTop="10px"
+        android:background="#26FFFFFF"
+        android:lineSpacingMultiplier="1.18"
+        android:paddingStart="16px"
+        android:paddingTop="10px"
+        android:paddingEnd="16px"
+        android:paddingBottom="10px"
+        android:textColor="#D6DFEF"
+        android:textSize="22px"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/image_avatar"
+        app:layout_constraintTop_toBottomOf="@id/text_content" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
