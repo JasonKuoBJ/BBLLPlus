@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.159 更新内容](#v02159-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.160 更新内容](#v02160-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,10 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.160 更新内容
+
+- **彻底修复右侧设置栏首尾循环闪退与首项裁切**：将首尾循环导航从 `onInterceptFocusSearch` 移至 `dispatchKeyEvent`，先清除旧焦点、执行归顶/归底定位，等待 `OnGlobalLayoutListener` 布局完成后再精准落焦，消除在 `focusSearch` 期间滚动引发的闪退与首项显示不全问题。
 
 ## v0.2.159 更新内容
 

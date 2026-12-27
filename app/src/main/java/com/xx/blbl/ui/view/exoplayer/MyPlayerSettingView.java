@@ -90,6 +90,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
     private MenuPage page;
     private Runnable onClose;
     private OnVisibilityChangeListener onVisibilityChange;
+    private android.view.ViewTreeObserver.OnGlobalLayoutListener pendingFocusLayoutListener;
 
     public interface OnVisibilityChangeListener {
         void onVisibilityChange(boolean showing);
@@ -140,56 +141,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         recyclerView.setItemAnimator(null);
         recyclerView.setClipToPadding(false);
         recyclerView.setPadding(0, 4, 14, (int) getResources().getDimension(R.dimen.px20));
-        recyclerView.setLayoutManager(
-                new LinearLayoutManager(context) {
-                    @Override
-                    public View onInterceptFocusSearch(View focused, int direction) {
-                        if (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) {
-                            return focused;
-                        }
-                        if (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN) {
-                            View itemView = findContainingItemView(focused);
-                            if (itemView != null) {
-                                int pos = getPosition(itemView);
-                                int count = getItemCount();
-                                int lastFocusable = count - 1;
-                                if (pos != RecyclerView.NO_POSITION && lastFocusable >= 0) {
-                                    int target = -1;
-                                    if (direction == View.FOCUS_UP && pos <= 0) {
-                                        target = lastFocusable;
-                                    } else if (direction == View.FOCUS_DOWN
-                                            && pos >= lastFocusable) {
-                                        target = 0;
-                                    }
-                                    if (target >= 0) {
-                                        recyclerView.stopScroll();
-                                        View targetView = findViewByPosition(target);
-                                        if (targetView != null) {
-                                            if (target == 0) {
-                                                int dy =
-                                                        targetView.getTop()
-                                                                - recyclerView.getPaddingTop();
-                                                if (dy != 0) recyclerView.scrollBy(0, dy);
-                                            } else if (target == lastFocusable) {
-                                                int limit =
-                                                        recyclerView.getHeight()
-                                                                - recyclerView.getPaddingBottom();
-                                                int dy = targetView.getBottom() - limit;
-                                                if (dy > 0) recyclerView.scrollBy(0, dy);
-                                            }
-                                            View clickable =
-                                                    targetView.findViewById(R.id.click_view);
-                                            return clickable != null ? clickable : targetView;
-                                        }
-                                        focusAdapterPositionAfterLayout(target);
-                                        return focused;
-                                    }
-                                }
-                            }
-                        }
-                        return super.onInterceptFocusSearch(focused, direction);
-                    }
-                });
+        recyclerView.setLayoutManager(new LinearLayoutManager(context));
         recyclerView.setAdapter(mainAdapter);
         panel.addView(recyclerView, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         addView(
@@ -339,52 +291,90 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         }
     }
 
-    private void focusAdapterPositionAfterLayout(int adapterPos) {
+    private void cancelPendingFocusLayout() {
+        if (pendingFocusLayoutListener != null) {
+            recyclerView
+                    .getViewTreeObserver()
+                    .removeOnGlobalLayoutListener(pendingFocusLayoutListener);
+            pendingFocusLayoutListener = null;
+        }
+    }
+
+    private void focusAdapterPositionAfterLayout(final int adapterPos) {
         RecyclerFocus.cancel(recyclerView);
+        cancelPendingFocusLayout();
         recyclerView.stopScroll();
+        recyclerView.clearFocus();
         LinearLayoutManager lm = (LinearLayoutManager) recyclerView.getLayoutManager();
-        if (adapterPos == 0 && lm != null) {
-            lm.scrollToPositionWithOffset(0, 0);
+        if (lm != null) {
+            if (adapterPos == 0) {
+                lm.scrollToPositionWithOffset(0, 0);
+            } else {
+                lm.scrollToPosition(adapterPos);
+            }
         } else {
             recyclerView.scrollToPosition(adapterPos);
         }
-        final boolean[] done = {false};
-        final View.OnLayoutChangeListener[] listenerHolder = new View.OnLayoutChangeListener[1];
-        Runnable applyFocus =
-                () -> {
-                    if (done[0] || !showing) return;
-                    RecyclerView.ViewHolder holder =
-                            recyclerView.findViewHolderForAdapterPosition(adapterPos);
-                    if (holder == null) return;
-                    done[0] = true;
-                    if (listenerHolder[0] != null) {
-                        recyclerView.removeOnLayoutChangeListener(listenerHolder[0]);
+        pendingFocusLayoutListener =
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        cancelPendingFocusLayout();
+                        if (!showing) return;
+                        RecyclerView.ViewHolder holder =
+                                recyclerView.findViewHolderForAdapterPosition(adapterPos);
+                        if (holder != null) {
+                            View target = holder.itemView.findViewById(R.id.click_view);
+                            (target == null ? holder.itemView : target).requestFocus();
+                        } else {
+                            RecyclerFocus.request(recyclerView, adapterPos);
+                        }
                     }
-                    if (adapterPos == 0) {
-                        int dy = holder.itemView.getTop() - recyclerView.getPaddingTop();
-                        if (dy != 0) recyclerView.scrollBy(0, dy);
-                    } else if (adapterPos == mainAdapter.getItemCount() - 1) {
-                        int limit = recyclerView.getHeight() - recyclerView.getPaddingBottom();
-                        int dy = holder.itemView.getBottom() - limit;
-                        if (dy > 0) recyclerView.scrollBy(0, dy);
-                    }
-                    View target = holder.itemView.findViewById(R.id.click_view);
-                    (target == null ? holder.itemView : target).requestFocus();
                 };
-        listenerHolder[0] =
-                (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                        applyFocus.run();
-        recyclerView.addOnLayoutChangeListener(listenerHolder[0]);
-        recyclerView.post(applyFocus);
+        recyclerView.getViewTreeObserver().addOnGlobalLayoutListener(pendingFocusLayoutListener);
+        recyclerView.requestLayout();
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (showing && event != null) {
+            int key = event.getKeyCode();
+            if (key == android.view.KeyEvent.KEYCODE_DPAD_LEFT
+                    || key == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
+                return true;
+            }
+            if (key == android.view.KeyEvent.KEYCODE_DPAD_UP
+                    || key == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                int count = mainAdapter.getItemCount();
+                if (count > 0) {
+                    View focused = recyclerView.findFocus();
+                    View itemView =
+                            focused != null ? recyclerView.findContainingItemView(focused) : null;
+                    int pos =
+                            itemView != null
+                                    ? recyclerView.getChildAdapterPosition(itemView)
+                                    : RecyclerView.NO_POSITION;
+                    if (pos != RecyclerView.NO_POSITION) {
+                        boolean wrapToTop =
+                                key == android.view.KeyEvent.KEYCODE_DPAD_DOWN && pos >= count - 1;
+                        boolean wrapToBottom =
+                                key == android.view.KeyEvent.KEYCODE_DPAD_UP && pos <= 0;
+                        if (wrapToTop || wrapToBottom) {
+                            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                                focusAdapterPositionAfterLayout(wrapToTop ? 0 : count - 1);
+                            }
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     private void focusSettingRow(int modelPosition) {
         int adapterPos = Math.max(0, modelPosition - headerOffset);
-        if (adapterPos == 0) {
-            focusAdapterPositionAfterLayout(0);
-            return;
-        }
-        RecyclerFocus.request(recyclerView, adapterPos);
+        focusAdapterPositionAfterLayout(adapterPos);
     }
 
     private void render(MenuPage next) {
@@ -756,6 +746,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                                 }
                             });
         } else {
+            cancelPendingFocusLayout();
             clearFocus();
             setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
             animate().setDuration(180)
