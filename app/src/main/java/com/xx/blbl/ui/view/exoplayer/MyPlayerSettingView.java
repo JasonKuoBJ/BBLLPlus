@@ -139,7 +139,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                                 .inflate(R.layout.view_setting_recycler_view, panel, false);
         recyclerView.setItemAnimator(null);
         recyclerView.setClipToPadding(false);
-        recyclerView.setPadding(0, 0, 14, (int) getResources().getDimension(R.dimen.px20));
+        recyclerView.setPadding(0, 4, 14, (int) getResources().getDimension(R.dimen.px20));
         recyclerView.setLayoutManager(
                 new LinearLayoutManager(context) {
                     @Override
@@ -162,20 +162,26 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                                         target = 0;
                                     }
                                     if (target >= 0) {
-                                        if (target == 0) {
-                                            focusSettingRow(headerOffset);
-                                            return focused;
-                                        }
+                                        recyclerView.stopScroll();
                                         View targetView = findViewByPosition(target);
                                         if (targetView != null) {
+                                            if (target == 0) {
+                                                int dy =
+                                                        targetView.getTop()
+                                                                - recyclerView.getPaddingTop();
+                                                if (dy != 0) recyclerView.scrollBy(0, dy);
+                                            } else if (target == lastFocusable) {
+                                                int limit =
+                                                        recyclerView.getHeight()
+                                                                - recyclerView.getPaddingBottom();
+                                                int dy = targetView.getBottom() - limit;
+                                                if (dy > 0) recyclerView.scrollBy(0, dy);
+                                            }
                                             View clickable =
                                                     targetView.findViewById(R.id.click_view);
                                             return clickable != null ? clickable : targetView;
                                         }
-                                        final int wrapTarget = target;
-                                        scrollToPosition(wrapTarget);
-                                        recyclerView.post(
-                                                () -> RecyclerFocus.request(recyclerView, wrapTarget));
+                                        focusAdapterPositionAfterLayout(target);
                                         return focused;
                                     }
                                 }
@@ -333,26 +339,49 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
         }
     }
 
+    private void focusAdapterPositionAfterLayout(int adapterPos) {
+        RecyclerFocus.cancel(recyclerView);
+        recyclerView.stopScroll();
+        LinearLayoutManager lm = (LinearLayoutManager) recyclerView.getLayoutManager();
+        if (adapterPos == 0 && lm != null) {
+            lm.scrollToPositionWithOffset(0, 0);
+        } else {
+            recyclerView.scrollToPosition(adapterPos);
+        }
+        final boolean[] done = {false};
+        final View.OnLayoutChangeListener[] listenerHolder = new View.OnLayoutChangeListener[1];
+        Runnable applyFocus =
+                () -> {
+                    if (done[0] || !showing) return;
+                    RecyclerView.ViewHolder holder =
+                            recyclerView.findViewHolderForAdapterPosition(adapterPos);
+                    if (holder == null) return;
+                    done[0] = true;
+                    if (listenerHolder[0] != null) {
+                        recyclerView.removeOnLayoutChangeListener(listenerHolder[0]);
+                    }
+                    if (adapterPos == 0) {
+                        int dy = holder.itemView.getTop() - recyclerView.getPaddingTop();
+                        if (dy != 0) recyclerView.scrollBy(0, dy);
+                    } else if (adapterPos == mainAdapter.getItemCount() - 1) {
+                        int limit = recyclerView.getHeight() - recyclerView.getPaddingBottom();
+                        int dy = holder.itemView.getBottom() - limit;
+                        if (dy > 0) recyclerView.scrollBy(0, dy);
+                    }
+                    View target = holder.itemView.findViewById(R.id.click_view);
+                    (target == null ? holder.itemView : target).requestFocus();
+                };
+        listenerHolder[0] =
+                (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                        applyFocus.run();
+        recyclerView.addOnLayoutChangeListener(listenerHolder[0]);
+        recyclerView.post(applyFocus);
+    }
+
     private void focusSettingRow(int modelPosition) {
         int adapterPos = Math.max(0, modelPosition - headerOffset);
         if (adapterPos == 0) {
-            RecyclerFocus.cancel(recyclerView);
-            LinearLayoutManager lm = (LinearLayoutManager) recyclerView.getLayoutManager();
-            if (lm != null) lm.scrollToPositionWithOffset(0, 0);
-            else recyclerView.scrollToPosition(0);
-            recyclerView.post(
-                    () -> {
-                        if (!showing) return;
-                        LinearLayoutManager lm2 =
-                                (LinearLayoutManager) recyclerView.getLayoutManager();
-                        if (lm2 != null) lm2.scrollToPositionWithOffset(0, 0);
-                        RecyclerView.ViewHolder holder =
-                                recyclerView.findViewHolderForAdapterPosition(0);
-                        if (holder != null) {
-                            View target = holder.itemView.findViewById(R.id.click_view);
-                            (target == null ? holder.itemView : target).requestFocus();
-                        }
-                    });
+            focusAdapterPositionAfterLayout(0);
             return;
         }
         RecyclerFocus.request(recyclerView, adapterPos);
