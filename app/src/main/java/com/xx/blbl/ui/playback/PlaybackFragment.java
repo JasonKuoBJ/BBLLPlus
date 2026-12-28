@@ -1176,13 +1176,13 @@ public final class PlaybackFragment extends Fragment
                 TextUtils.isEmpty(this.coordinator.f12303q0)
                         ? null
                         : " · " + getString(R.string.watching_, this.coordinator.f12303q0);
+        VideoStatModel stat = video.getStat();
         g0(
                 video.getOwner() == null ? null : video.getOwner().getName(),
                 suffix,
-                video.getStat() == null ? null : video.getStat().getView(),
+                null,
                 video.getPubdate() != 0 ? video.getPubdate() : video.getPub_time());
         if (this.playerView != null) {
-            VideoStatModel stat = video.getStat();
             if (stat != null) {
                 this.playerView.setVideoStats(
                         "播放 "
