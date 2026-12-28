@@ -54,7 +54,7 @@ public final class OwnerDialog extends AppCompatDialog {
         root.findViewById(R.id.button_follow).setOnClickListener(v -> follow());
         f12067x = new DynamicFeedAdapter(1);
         f12063f.setAdapter(f12067x);
-        f12064p = new GridLayoutManager(context, 3);
+        f12064p = new com.xx.blbl.ui.view.WrapContentGirdLayoutManager(context, 4);
         f12063f.setLayoutManager(f12064p);
         f12063f.addOnScrollListener(
                 new RecyclerView.OnScrollListener() {
@@ -66,6 +66,11 @@ public final class OwnerDialog extends AppCompatDialog {
                     }
                 });
         setCanceledOnTouchOutside(true);
+        Window window = getWindow();
+        if (window != null) {
+            window.setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        }
     }
 
     public void bindOwner(OwnerModel owner, VideoModel current) {

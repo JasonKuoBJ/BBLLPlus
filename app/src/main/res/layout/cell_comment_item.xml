@@ -6,7 +6,7 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="14px"
     android:background="@drawable/tv_setting_row"
-    android:clickable="false"
+    android:clickable="true"
     android:focusable="true"
     android:paddingStart="24px"
     android:paddingTop="18px"

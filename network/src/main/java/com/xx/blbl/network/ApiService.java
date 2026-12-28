@@ -90,6 +90,15 @@ public interface ApiService {
             @Query("ps") int pageSize,
             @Query("sort") int sort);
 
+    @retrofit2.http.FormUrlEncoded
+    @POST("x/v2/reply/action")
+    Call<BaseBaseResponse> likeVideoReply(
+            @retrofit2.http.Field("type") int type,
+            @retrofit2.http.Field("oid") long oid,
+            @retrofit2.http.Field("rpid") long rpid,
+            @retrofit2.http.Field("action") int action,
+            @retrofit2.http.Field("csrf") String csrf);
+
     @GET
     Call<BaseResponse<SignInResultModel>> checkSignInResult(
             @Url String str, @Query("qrcode_key") String str2);

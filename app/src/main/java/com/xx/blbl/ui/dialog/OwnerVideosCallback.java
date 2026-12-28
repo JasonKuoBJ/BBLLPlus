@@ -47,13 +47,15 @@ public final class OwnerVideosCallback implements NetResultCallback {
                 d.f12067x.notifyItemRangeRemoved(0, old);
                 d.f12067x.f10342b.addAll(list);
                 d.f12067x.notifyItemRangeInserted(0, list.size());
-                int selection = list.size() - 1;
+                int selection = list.isEmpty() ? -1 : 0;
                 for (int n = 0; n < list.size(); n++) {
                     VideoModel v = list.get(n);
                     if (d.f12057J != null
                             && (d.f12057J.getAid() == v.getAid()
-                                    || Objects.equals(d.f12057J.getBvid(), v.getBvid())))
+                                    || Objects.equals(d.f12057J.getBvid(), v.getBvid()))) {
                         selection = n;
+                        break;
+                    }
                 }
                 if (selection >= 0) {
                     final int target = selection;

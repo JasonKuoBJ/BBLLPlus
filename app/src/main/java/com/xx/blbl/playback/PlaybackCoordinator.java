@@ -70,6 +70,7 @@ public final class PlaybackCoordinator {
     public Context context;
     public boolean f12284a0;
     public int afterFinishAction = 1;
+    public boolean autoLikeAfterPlay;
     public VideoModel video;
     public VideoCodecEnum f12286b0;
     public List<VideoPvModel> f12287c;
@@ -249,6 +250,7 @@ public final class PlaybackCoordinator {
         this.f12284a0 = preferences.getBoolean("exitPlayerAfterPlay", false);
         this.afterFinishAction =
                 preferences.getInt("afterVideoFinishAction", this.f12284a0 ? 0 : 1);
+        this.autoLikeAfterPlay = preferences.getBoolean("autoLikeAfterPlay", false);
         this.f12300n0 = preferences.getBoolean("showDebug", false);
         this.f12299m0 = preferences.getInt("showSubtitle", 0) == 1;
         this.o0 = preferences.getBoolean("showFfRe", false);

@@ -55,6 +55,8 @@ public class MyPlayerView extends FrameLayout {
 
         void onAfterFinishActionChange(int action);
 
+        void onAutoLikeAfterPlayChange(boolean enabled);
+
         void onSettingPanelVisibilityChange(boolean showing);
     }
 
@@ -314,6 +316,16 @@ public class MyPlayerView extends FrameLayout {
                             player.setRepeatMode(
                                     repeatOne ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
                         }
+                    }
+
+                    public void onAutoLikeAfterPlayChange(boolean enabled) {
+                        getContext()
+                                .getSharedPreferences("BLBL", 0)
+                                .edit()
+                                .putBoolean("autoLikeAfterPlay", enabled)
+                                .apply();
+                        if (displayOptionChange != null)
+                            displayOptionChange.onAutoLikeAfterPlayChange(enabled);
                     }
                 });
         setupDmConfig();

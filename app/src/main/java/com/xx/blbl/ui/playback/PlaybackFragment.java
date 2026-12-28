@@ -127,6 +127,7 @@ public final class PlaybackFragment extends Fragment
                     if (state == Player.STATE_READY) terminalHandled = false;
                     if (state == Player.STATE_ENDED && !terminalHandled) {
                         terminalHandled = true;
+                        autoLikeCurrentVideo();
                         if (f9705x0 == null || f9705x0.getVisibility() != View.VISIBLE)
                             PlaybackFragment.this.coordinator.playNext(false);
                         if (PlaybackFragment.this.coordinator.f12306t0 && f9693F0 != null)
@@ -308,6 +309,11 @@ public final class PlaybackFragment extends Fragment
                     public void onAfterFinishActionChange(int action) {
                         PlaybackFragment.this.coordinator.afterFinishAction = action;
                         PlaybackFragment.this.coordinator.f12284a0 = (action == 0);
+                    }
+
+                    @Override
+                    public void onAutoLikeAfterPlayChange(boolean enabled) {
+                        PlaybackFragment.this.coordinator.autoLikeAfterPlay = enabled;
                     }
 
                     @Override
@@ -1546,27 +1552,83 @@ public final class PlaybackFragment extends Fragment
         RecyclerFocus.request(grid, focusPos);
     }
 
+    private void autoLikeCurrentVideo() {
+        PlaybackCoordinator state = this.coordinator;
+        VideoModel video = state.video;
+        if (!q()
+                || !this.appState.signedIn
+                || !state.autoLikeAfterPlay
+                || state.f12278V == 2
+                || video == null) {
+            return;
+        }
+        long aid = video.getAid();
+        String bvid = video.getBvid();
+        if (aid <= 0 && TextUtils.isEmpty(bvid)) return;
+        state.network()
+                .like(
+                        aid > 0 ? aid : null,
+                        bvid,
+                        1,
+                        new NetResultCallback<BaseResponse<Integer>>() {
+                            @Override
+                            public void onResponse(BaseResponse<Integer> value) {
+                                if (value != null && value.getCode() == 0) {
+                                    playbackHandler.post(
+                                            () -> {
+                                                if (q()) toast("已自动点赞");
+                                            });
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(Throwable error) {}
+                        });
+    }
+
     private static final class CommentEntry {
         final long rpid;
         final String author;
         final String avatar;
         final String content;
-        final String meta;
+        final String timeText;
         final String subReplies;
+        long likes;
+        boolean liked;
+        boolean liking;
 
         CommentEntry(
                 long rpid,
                 String author,
                 String avatar,
                 String content,
-                String meta,
+                long likes,
+                boolean liked,
+                String timeText,
                 String subReplies) {
             this.rpid = rpid;
             this.author = author;
             this.avatar = avatar;
             this.content = content;
-            this.meta = meta;
+            this.likes = likes;
+            this.liked = liked;
+            this.timeText = timeText;
             this.subReplies = subReplies;
+        }
+
+        String metaText() {
+            StringBuilder sb = new StringBuilder();
+            if (liked) {
+                sb.append("♥ 已赞");
+                if (likes > 0) sb.append(' ').append(DisplayFormat.f(likes));
+            } else if (likes > 0) {
+                sb.append("赞 ").append(DisplayFormat.f(likes));
+            }
+            if (!TextUtils.isEmpty(timeText)) {
+                if (sb.length() > 0) sb.append("  ·  ");
+                sb.append(timeText);
+            }
+            return sb.toString();
         }
     }
 
@@ -1582,14 +1644,13 @@ public final class PlaybackFragment extends Fragment
         if (TextUtils.isEmpty(message)) return null;
         long ctime = obj.optLong("ctime", 0L);
         long likes = obj.optLong("like", 0L);
-        StringBuilder meta = new StringBuilder();
-        if (likes > 0) meta.append("赞 ").append(DisplayFormat.f(likes));
+        boolean liked = obj.optInt("action", 0) == 1;
+        String timeText = "";
         if (ctime > 0) {
-            if (meta.length() > 0) meta.append("  ·  ");
             Date date = new Date(ctime * 1000L);
             String fmt =
                     date.getYear() == new Date().getYear() ? "MM-dd HH:mm" : "yyyy-MM-dd";
-            meta.append(new SimpleDateFormat(fmt, Locale.CHINA).format(date));
+            timeText = new SimpleDateFormat(fmt, Locale.CHINA).format(date);
         }
         StringBuilder subs = new StringBuilder();
         org.json.JSONArray replies = obj.optJSONArray("replies");
@@ -1609,7 +1670,8 @@ public final class PlaybackFragment extends Fragment
                 subs.append(subMsg);
             }
         }
-        return new CommentEntry(rpid, uname, avatar, message, meta.toString(), subs.toString());
+        return new CommentEntry(
+                rpid, uname, avatar, message, likes, liked, timeText, subs.toString());
     }
 
     private void showCommentsDialog() {
@@ -1654,7 +1716,7 @@ public final class PlaybackFragment extends Fragment
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView hintView = new TextView(requireContext());
-        hintView.setText("上下键翻页 · 返回键继续播放");
+        hintView.setText("上下键翻页 · 确定键点赞 · 返回键继续播放");
         hintView.setTextColor(0xFFACB7CC);
         hintView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 22);
         headerRow.addView(hintView);
@@ -1697,6 +1759,7 @@ public final class PlaybackFragment extends Fragment
                     }
                 };
         list.setLayoutManager(lm);
+        final long targetOid = oid;
         RecyclerView.Adapter<RecyclerView.ViewHolder> adapter =
                 new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                     @Override
@@ -1722,7 +1785,8 @@ public final class PlaybackFragment extends Fragment
                         AppCompatTextView subs =
                                 holder.itemView.findViewById(R.id.text_sub_replies);
                         author.setText(entry.author);
-                        meta.setText(entry.meta);
+                        meta.setText(entry.metaText());
+                        meta.setTextColor(entry.liked ? 0xFFFB7299 : 0xFFACB7CC);
                         content.setText(entry.content);
                         if (!TextUtils.isEmpty(entry.avatar)) {
                             ImageLoader.loadAvatar(entry.avatar, avatar);
@@ -1735,13 +1799,82 @@ public final class PlaybackFragment extends Fragment
                         } else {
                             subs.setVisibility(View.GONE);
                         }
+                        holder.itemView.setOnClickListener(
+                                v -> {
+                                    if (!appState.signedIn) {
+                                        toast(n(R.string.need_sign_in));
+                                        return;
+                                    }
+                                    if (entry.rpid <= 0L || entry.liking) return;
+                                    final boolean nextLiked = !entry.liked;
+                                    entry.liking = true;
+                                    state.network()
+                                            .likeVideoReply(
+                                                    targetOid,
+                                                    entry.rpid,
+                                                    nextLiked,
+                                                    new NetResultCallback<
+                                                            com.xx.blbl.network.response
+                                                                    .BaseBaseResponse>() {
+                                                        @Override
+                                                        public void onResponse(
+                                                                com.xx.blbl.network.response
+                                                                                .BaseBaseResponse
+                                                                        resp) {
+                                                            playbackHandler.post(
+                                                                    () -> {
+                                                                        entry.liking = false;
+                                                                        if (!q()) return;
+                                                                        if (resp != null
+                                                                                && resp.getCode()
+                                                                                        == 0) {
+                                                                            entry.liked = nextLiked;
+                                                                            entry.likes =
+                                                                                    Math.max(
+                                                                                            0L,
+                                                                                            entry.likes
+                                                                                                    + (nextLiked
+                                                                                                            ? 1L
+                                                                                                            : -1L));
+                                                                            int idx =
+                                                                                    holder.getBindingAdapterPosition();
+                                                                            if (idx
+                                                                                    != RecyclerView
+                                                                                            .NO_POSITION) {
+                                                                                notifyItemChanged(
+                                                                                        idx);
+                                                                            }
+                                                                            toast(
+                                                                                    nextLiked
+                                                                                            ? "已点赞评论"
+                                                                                            : "已取消点赞");
+                                                                        } else if (resp != null
+                                                                                && !TextUtils.isEmpty(
+                                                                                        resp.getMessage())) {
+                                                                            toast(
+                                                                                    resp.getMessage());
+                                                                        } else {
+                                                                            toast("操作失败");
+                                                                        }
+                                                                    });
+                                                        }
+
+                                                        @Override
+                                                        public void onFailure(Throwable error) {
+                                                            playbackHandler.post(
+                                                                    () -> {
+                                                                        entry.liking = false;
+                                                                        if (q()) toast("点赞失败");
+                                                                    });
+                                                        }
+                                                    });
+                                });
                     }
                 };
         list.setAdapter(adapter);
         root.addView(
                 list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        final long targetOid = oid;
         final boolean[] loading = {false};
         final boolean[] hasMore = {true};
         final int[] nextPage = {1};

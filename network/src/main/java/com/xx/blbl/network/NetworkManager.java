@@ -1369,6 +1369,28 @@ public final class NetworkManager {
         this.netService.like(l7, str, i4, str2).enqueue(new ResponseCallback<>(callback));
     }
 
+    public final void likeVideoReply(
+            long oid,
+            long rpid,
+            boolean like,
+            final NetResultCallback<BaseBaseResponse> callback) {
+        Intrinsics.checkNotNullParameter(callback, "callback");
+        ArrayList<Cookie> cookies = new ArrayList<>(this.cookiePersistor.loadAll());
+        if (cookies.isEmpty()) {
+            callback.onFailure(new Throwable("No cookies"));
+            return;
+        }
+        String csrf = "";
+        for (Cookie cookie : cookies) {
+            if (Intrinsics.areEqual(cookie.name(), "bili_jct")) {
+                csrf = cookie.value();
+            }
+        }
+        this.netService
+                .likeVideoReply(1, oid, rpid, like ? 1 : 0, csrf)
+                .enqueue(new ResponseCallback<>(callback));
+    }
+
     public final void loadCookie() {
 
         this.environment.reloadCookies();

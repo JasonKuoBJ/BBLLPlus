@@ -12,7 +12,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Android%20TV-00BFEF)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-red)](LICENSE)
 
-[下载安装](#下载安装) · [v0.2.160 更新内容](#v02160-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
+[下载安装](#下载安装) · [v0.2.161 更新内容](#v02161-更新内容) · [功能特色](#功能特色) · [界面预览](#界面预览) · [自行构建](#自行构建) · [反馈问题](https://github.com/JasonKuoBJ/BBLLPlus/issues)
 
 </div>
 
@@ -20,6 +20,13 @@
 > 本项目最初用于学习与研究。中国大陆地区的智能电视用户建议使用 [云视听小电视](https://app.bilibili.com/)。
 
 BBLL+ 基于 [leowang-evo/BBLLTV](https://github.com/leowang-evo/BBLLTV)（源自 [xiaye13579/BBLL](https://github.com/xiaye13579/BBLL)）进行二次优化，默认包名为 `com.damon.bblab.standalone`，可与原版 `BBLLTV` 共存安装、数据互不影响。
+
+## v0.2.161 更新内容
+
+- **右上角时钟上移防遮挡**：减小右上角 24 小时时钟顶部间距并去除字体额外留白，避免与视频右上角水印重叠。
+- **右侧设置栏新增「播完自动点赞」**：可在菜单键右侧设置栏一键开关，开启后视频播放结束自动为当前视频点赞。
+- **评论页支持确定键点赞**：浏览热门评论时按遥控器确定键（OK）即可点赞或取消点赞评论，已赞评论以 B 站粉色高亮显示。
+- **UP 主信息页全新大屏样式**：参照选集封面页升级为全屏半透明遮罩 + 顶部头像/关注栏 + 4 列封面网格，默认落焦当前视频或首条视频。
 
 ## v0.2.160 更新内容
 

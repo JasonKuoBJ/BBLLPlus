@@ -69,6 +69,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
     private VideoQuality currentVideoQuality;
     private boolean dmAllowBottom, dmAllowTop, dmEnable = true, premiumMember, showing;
     private boolean showBottomProgressBar = true, showTopRightClock = true, repeatOne;
+    private boolean autoLikeAfterPlay;
     private int afterFinishAction = 1;
     private static final List<String> AFTER_FINISH_OPTIONS =
             Arrays.asList("返回", "显示带封面的选集列表");
@@ -187,6 +188,8 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                         REPEAT_MODE_OPTIONS.get(0),
                         R.drawable.icon_order_all_play,
                         0));
+        mainSettingList.add(
+                row(R.string.player_setting_auto_like, "关", R.drawable.icon_like, 3));
         dmSettingList.add(row(R.string.dm_setting, "", 0, 1));
         for (int title :
                 new int[] {
@@ -213,6 +216,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                 prefs.getInt(
                         "afterVideoFinishAction",
                         prefs.getBoolean("exitPlayerAfterPlay", false) ? 0 : 1));
+        setAutoLikeAfterPlay(prefs.getBoolean("autoLikeAfterPlay", false));
         render(mainPage());
     }
 
@@ -278,6 +282,17 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                             break;
                         case 11:
                             showRepeatModeMenu();
+                            break;
+                        case 12:
+                            toggle(
+                                    R.string.player_setting_auto_like,
+                                    autoLikeAfterPlay,
+                                    value -> {
+                                        setAutoLikeAfterPlay(value);
+                                        if (onPlayerSettingInnerChange != null)
+                                            onPlayerSettingInnerChange.onAutoLikeAfterPlayChange(
+                                                    value);
+                                    });
                             break;
                     }
                 },
@@ -732,6 +747,7 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
                     prefs.getInt(
                             "afterVideoFinishAction",
                             prefs.getBoolean("exitPlayerAfterPlay", false) ? 0 : 1));
+            setAutoLikeAfterPlay(prefs.getBoolean("autoLikeAfterPlay", false));
             parents.clear();
             render(mainPage());
             animate().setDuration(180)
@@ -985,6 +1001,16 @@ public final class MyPlayerSettingView extends LinearLayoutCompat {
             this.mainSettingList.get(11).setShowValue(label);
             if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
                 updateAdapterValue(11, label);
+            }
+        }
+    }
+
+    public final void setAutoLikeAfterPlay(boolean enabled) {
+        this.autoLikeAfterPlay = enabled;
+        if (this.mainSettingList.size() > 12) {
+            this.mainSettingList.get(12).setShowValue(enabled ? "开" : "关");
+            if (this.menuLevel == 1 && this.page != null && this.page.rows == this.mainSettingList) {
+                updateAdapterValue(12, enabled ? "开" : "关");
             }
         }
     }

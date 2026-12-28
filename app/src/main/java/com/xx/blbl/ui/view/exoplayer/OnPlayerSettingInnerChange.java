@@ -26,4 +26,6 @@ public interface OnPlayerSettingInnerChange {
     void onAfterFinishActionChange(int action);
 
     void onRepeatModeChange(boolean repeatOne);
+
+    void onAutoLikeAfterPlayChange(boolean enabled);
 }
